@@ -10,14 +10,15 @@
 
 1. **Quick Environment / Skills Check (Especially on Fresh VMs):**
    - Run `claude mcp list` (or check required tools) to confirm `linear-server`, `context7`, `fal-ai`, `opendesign`, `google-stitch`, and `treg` are available.
-   - If any are missing, inform the user in plain English and tell them they can run `~/agentic-workflow/bootstrap-vm.sh --install` to auto-install everything.
+   - If the project may need remote CPU/VM or GPU offload, note whether **Agent 37** (`AGENT37_API_KEY`) and **Modal** (`~/.modal.toml` / `MODAL_TOKEN_ID`) are configured (run `--check` only if relevant).
+   - If any are missing, inform the user in plain English and tell them they can run `~/agentic-workflow/bootstrap-vm.sh --install` (with `--with-compute` for Agent 37 + Modal helpers) to auto-install everything.
 2. **Detect Project Mode & Ask Setup Questions (Beginner-Friendly):**
    - Inspect the repo root (`ls -la`, `git status`).
    - Ask the user 4 concise questions (briefly explaining any technical terms):
      1. **Project name & 1–2 sentence goal** (or confirm `task.txt` if present).
      2. **New (greenfield)** project or **existing (brownfield)** codebase?
      3. **Linear team & project name** where we will create ALL SDLC work items first.
-     4. **Preferred hosting target** (Cloudflare, Vercel, or decide in Stage 2) and whether you already have **UI/product screenshots or inspiration links** to drop into `docs/research/references/`.
+     4. **Preferred hosting target** (Cloudflare, Vercel, or decide in Stage 2), whether the project needs **heavy remote CPU/VM (Agent 37)** or **GPU/batch compute (Modal — e.g. Blender/3D rendering, ML, video)**, and whether you already have **UI/product screenshots or inspiration links** to drop into `docs/research/references/`.
 3. **Create ALL Phase 1 SDLC Work Items in Linear FIRST (Before Any Research Starts!):**
    - Using `Linear MCP`, create a Milestone/Epic called **"Phase 1: Discovery, Architecture & UI/UX"** and create 7 ordered work items:
      1. `Stage 1a: Domain Grounding, Primary Sources & Visual References`
@@ -29,7 +30,7 @@
      7. `Stage 5: Story Breakdown, Audit & Linear Backlog Sync`
    - Record every Linear issue ID into `.workflow/state.json -> stage_tickets` and print the clickable **Linear Project URL** so the user can track all SDLC progress live.
 4. **Finalize Clean Baseline:**
-   - Update `.workflow/state.json` (`project_name`, `project_mode`, `linear_project`, `deploy_target`).
+   - Update `.workflow/state.json` (`project_name`, `project_mode`, `linear_project`, `deploy_target`, and `compute_profile` if heavy VM/GPU compute is expected).
    - Confirm `CLAUDE.md`, `docs/research/INDEX.md`, `docs/research/references/README.md`, and `AI_USAGE.md` exist.
 
 ## Exit Gate (HARD STOP)

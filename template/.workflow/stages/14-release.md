@@ -16,10 +16,10 @@
    - Audit API/Worker endpoints, HTTP security headers, input sanitization, CORS, dependency vulnerabilities, and secrets scan.
    - Present any findings in plain English and resolve all Critical/High issues before asking to deploy.
 4. **EXPLICIT HUMAN CONFIRMATION GATE BEFORE DEPLOY (NEVER Auto-Deploy!):**
-   - Summarize test results, security verdict, and target environment (`cloudflare` or `vercel`).
+   - Summarize test results, security verdict, and target environment (`cloudflare`, `vercel`, and/or `modal` GPU backend endpoints if used).
    - **STOP and explicitly ask the user:**
-     > *"All E2E tests and security checks are green. Do you confirm deploying commit `<sha>` to production now? (Option A: trigger GitHub Actions manual deploy workflow with your Environment approval, or Option B: deploy directly via CLI.)"*
-   - **Wait for explicit "yes" confirmation** before triggering `gh workflow run deploy-*.yml` or CLI deploy!
+     > *"All E2E tests and security checks are green. Do you confirm deploying commit `<sha>` to production now? (Option A: trigger GitHub Actions manual deploy workflow with your Environment approval, or Option B: deploy directly via CLI — including `modal deploy` if the app uses Modal GPU endpoints.)"*
+   - **Wait for explicit "yes" confirmation** before triggering `gh workflow run deploy-*.yml`, `wrangler deploy`, `vercel --prod`, or `modal deploy`!
 5. **Post-Deploy Live Smoke Test:**
    - Immediately print the **live production URL**.
    - Inspect it via `Claude in Chrome` (or headless Playwright on VM): verify zero console/network errors, mobile & desktop layouts, domain citations, and disclaimers.

@@ -61,10 +61,12 @@ echo "Installing Smart Agentic Workflow into: $TARGET_DIR"
 echo "Detected mode: $MODE | Project name: $PROJECT_NAME"
 
 # 1. Copy .workflow/ (preserve existing state.json if already installed)
-mkdir -p "$TARGET_DIR/.workflow/stages" "$TARGET_DIR/.workflow/ci-templates"
+mkdir -p "$TARGET_DIR/.workflow/stages" "$TARGET_DIR/.workflow/ci-templates" "$TARGET_DIR/.workflow/scripts"
 cp -R "$TEMPLATE_DIR/.workflow/stages/." "$TARGET_DIR/.workflow/stages/"
 cp -R "$TEMPLATE_DIR/.workflow/ci-templates/." "$TARGET_DIR/.workflow/ci-templates/"
+cp -R "$TEMPLATE_DIR/.workflow/scripts/." "$TARGET_DIR/.workflow/scripts/"
 cp "$TEMPLATE_DIR/.workflow/models.json" "$TARGET_DIR/.workflow/models.json"
+cp "$TEMPLATE_DIR/.workflow/compute-offload.md" "$TARGET_DIR/.workflow/compute-offload.md"
 cp "$TEMPLATE_DIR/.workflow/stage-check.sh" "$TARGET_DIR/.workflow/stage-check.sh"
 
 if [[ ! -f "$TARGET_DIR/.workflow/state.json" ]]; then
@@ -148,13 +150,15 @@ mkdir -p \
 [[ -f "$TARGET_DIR/AI_USAGE.md" ]] || cp "$TEMPLATE_DIR/AI_USAGE.md" "$TARGET_DIR/AI_USAGE.md"
 
 # 6. Ensure executable permissions on all hooks & scripts
-chmod +x "$TARGET_DIR/.claude/hooks/"*.sh "$TARGET_DIR/.workflow/stage-check.sh"
+chmod +x "$TARGET_DIR/.claude/hooks/"*.sh "$TARGET_DIR/.workflow/stage-check.sh" "$TARGET_DIR/.workflow/scripts/"*.py
 
-# 7. Append notifications log to .gitignore
+# 7. Append notifications log and local env file to .gitignore
 touch "$TARGET_DIR/.gitignore"
-if ! grep -qxF ".workflow/notifications.log" "$TARGET_DIR/.gitignore"; then
-  echo ".workflow/notifications.log" >> "$TARGET_DIR/.gitignore"
-fi
+for ignore_entry in ".workflow/notifications.log" ".env.vm"; do
+  if ! grep -qxF "$ignore_entry" "$TARGET_DIR/.gitignore"; then
+    echo "$ignore_entry" >> "$TARGET_DIR/.gitignore"
+  fi
+done
 
 # 8. Initialize git if new repo and no .git yet
 if [[ "$MODE" == "new" && ! -d "$TARGET_DIR/.git" ]]; then

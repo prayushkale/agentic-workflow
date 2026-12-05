@@ -5,6 +5,13 @@
   "environment": "auto",
   "research_proxy": "treg",
   "deploy_target": "",
+  "compute_profile": {
+    "needs_remote_cpu_vm": false,
+    "needs_remote_gpu": false,
+    "agent37_template": "",
+    "modal_gpu_tier": "",
+    "notes": ""
+  },
   "current_stage": "00-init",
   "phase_mode": "docs_only",
   "active_ticket": "",

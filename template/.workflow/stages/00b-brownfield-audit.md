@@ -16,10 +16,12 @@
      - Existing data models, API routes, auth, and state management
      - Existing design system / CSS framework / UI components
      - Test runners, linters, typecheckers, and CI/CD pipelines
+     - **Remote compute / hardware signals:** Check for `.blend` / `bpy`, `torch` / `cuda` / `diffusers` / `vllm`, heavy `ffmpeg` / OCR / ML batch jobs (**Modal GPU/batch**), or `Dockerfile` / `docker-compose.yml` / `k3s` / Android `.apk` / heavy Rust or C++ builds (**Agent 37 VM/performance**).
      - Known pain points, tech debt, or constraints relevant to `task.txt`
 2. **Write `docs/research/CODEBASE_MAP.md`:**
    - Present findings clearly with plain-English explanations of key architectural patterns found in the repo.
    - Note what can be reused vs. what should NOT be disturbed.
+   - If heavy CPU/VM or GPU signals were found, record them in `.workflow/state.json -> compute_profile` and note recommended **Agent 37** / **Modal** offload rules (see `.workflow/compute-offload.md`).
 3. **Update `docs/research/INDEX.md`:**
    - Register `docs/research/CODEBASE_MAP.md` with today's verified date.
 4. **Update `CLAUDE.md` Section 6 (Tech Commands):**

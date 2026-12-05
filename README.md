@@ -19,6 +19,7 @@ A reusable, mechanically enforced Claude Code workflow for building **new (green
 6. **Linear-First SDLC Flow:** Creates all Phase 1 work items in Linear **before** research starts and keeps tickets updated at start, checkpoints (with live links), PR review, revisits, and completion.
 7. **Manual-Approval GitHub Actions CI/CD:** Auto-runs lint/typecheck/tests on every push/PR, while Cloudflare & Vercel production deploys require **manual `workflow_dispatch` + GitHub Environment approval** (never auto-deploys on push).
 8. **Fresh-VM Auto-Bootstrap (`bootstrap-vm.sh`):** Push this repo to GitHub; on any fresh VM with only Claude Code installed, run one command to audit and install every missing CLI, MCP server, and Agent Skill.
+9. **Automatic Remote Compute Offload (`Agent 37` CPU/VM + `Modal` GPU/Batch):** Automatically detects heavy compute requests or repo signals (Blender Cycles / 3D rendering, CUDA/ML/video/parallel batch -> **Modal**; Docker/Compose, full Linux VM, Android 14 emulator, XFCE desktop, heavy builds -> **Agent 37**), handles file transfer + live signed URLs + guaranteed ephemeral cleanup via `/offload` and `.workflow/scripts/`.
 
 ---
 
@@ -32,7 +33,7 @@ cp ~/agentic-workflow/.env.vm.example ~/.env.vm   # optional: add FAL_KEY, WORKF
 ~/agentic-workflow/bootstrap-vm.sh --install --env-file ~/.env.vm
 ```
 
-*Tip: Run `./bootstrap-vm.sh --check` anytime to see `[OK]` vs `[MISSING]` without installing anything. Pass `--with-3d` on 3D projects to also check `threejs-skills` and `wrong-nebula/forma`.*
+*Tip: Run `./bootstrap-vm.sh --check` anytime to see `[OK]` vs `[MISSING]` without installing anything. Pass `--with-3d` on 3D projects (`threejs-skills` + `forma`) and `--with-compute` to install Agent 37 + Modal offload helpers/skills.*
 
 ### Quick Manual `fal.ai` MCP Setup (If Setting Up Standalone)
 - **Local Mac (OAuth browser sign-in):**
@@ -67,15 +68,16 @@ claude
 
 ---
 
-## 3. The 6 Commands You Need
+## 3. The 7 Commands You Need
 
 | Command | What It Does |
 | --- | --- |
 | **`/next`** | Loads **only** the current stage from `.workflow/state.json` (< 35% context), works interactively, and stops for your feedback. |
 | **`/advance`** | Verifies required files, commits the stage, updates Linear to Done, unlocks the next stage, and reminds you to `/clear`. |
+| **`/offload [agent37\|modal\|auto] <task>`** | Offloads heavy CPU/VM/Docker/Android jobs to **Agent 37** or GPU/Blender/ML/batch jobs to **Modal** with file round-trip & automatic cleanup. |
 | **`/revisit <stage> "<reason>"`** | Rewinds safely to an earlier stage (e.g., `/revisit 04a-ui-ux-opendesign "Add filter drawer"`), re-locks code edits, and saves your return point. |
 | **`/resume`** | Commits your `/revisit` refinements, updates Linear (and stories if needed), and returns cleanly to where you left off. |
-| **`/status`** | Displays progress checklist, safety lock, Linear tickets, revisit stack, and recommended model. |
+| **`/status`** | Displays progress checklist, safety lock, compute offload profile, Linear tickets, revisit stack, and recommended model. |
 | **`/bug <issue>`** | Post-build bug loop: Linear Bug -> `fix/` branch -> root cause -> failing RED test -> minimal GREEN fix -> Chrome check -> PR. |
 
 ---
@@ -106,3 +108,19 @@ claude
 
 - **Local Mac:** Automatically displays a macOS banner + speaks a short audio summary via `say` (set `WORKFLOW_AUDIO=0` to mute).
 - **Remote Linux VM (over SSH):** Set `WORKFLOW_NTFY_TOPIC` (free push alerts via [ntfy.sh](https://ntfy.sh)) and/or `WORKFLOW_WEBHOOK_URL` (Discord/Slack) in `~/.env.vm` or `~/.bashrc`.
+
+---
+
+## 6. Remote Compute Offload Setup & Smoke Tests (Agent 37 + Modal)
+
+- **Agent 37 (CPU / Full Linux VM / Docker / Android 14):**
+  ```bash
+  export AGENT37_API_KEY="sk_live_..."   # from https://www.agent37.com/dashboard/cloud/api-keys
+  python3 template/.workflow/scripts/agent37-run.py --smoke-test
+  ```
+- **Modal (Serverless NVIDIA GPUs / Blender Cycles / Parallel Batch):**
+  ```bash
+  uvx modal setup                         # local Mac browser auth (or export MODAL_TOKEN_ID & MODAL_TOKEN_SECRET on VMs)
+  uv run --with modal template/.workflow/scripts/modal-run.py --smoke-test --gpu T4
+  ```
+- Both smoke tests verify full round-trip execution: **create instance/sandbox -> upload input -> execute compute (+ GPU check on Modal) -> download & verify returned artifact -> delete/terminate cleanly so billing stops immediately.**

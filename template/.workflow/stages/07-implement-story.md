@@ -22,6 +22,7 @@
 5. **Implement Minimum Clean Code (RED -> GREEN):**
    - Write the simplest clean code (following Karpathy principles in `CLAUDE.md` and tokens in `DESIGN.md`) to turn all tests **GREEN**.
    - Keep domain/business rules strictly separated from UI and I/O per `plan.md`.
+   - **Heavy Compute Offload (Auto-Triggered if Needed):** If this story involves Blender/GPU renders, CUDA/ML scripts, Docker Compose/Linux builds, Android emulation, or heavy Rust/C++ compilation (or `compute_profile` is enabled), consult `.workflow/compute-offload.md` (or use `/offload`) to run those steps on **Modal** or **Agent 37** and pull artifacts back into the active worktree cleanly.
    - Do NOT touch unrelated files or start the next story.
 
 ## Exit Gate (HARD STOP)

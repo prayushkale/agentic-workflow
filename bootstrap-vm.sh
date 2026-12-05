@@ -13,6 +13,7 @@ set -euo pipefail
 
 MODE="check"
 WITH_3D=0
+WITH_COMPUTE=0
 ENV_FILE=""
 
 while [[ $# -gt 0 ]]; do
@@ -29,18 +30,23 @@ while [[ $# -gt 0 ]]; do
       WITH_3D=1
       shift
       ;;
+    --with-compute)
+      WITH_COMPUTE=1
+      shift
+      ;;
     --env-file)
       ENV_FILE="${2:-}"
       shift 2
       ;;
     -h|--help)
       cat <<'EOF'
-Usage: ./bootstrap-vm.sh [--check | --install] [--with-3d] [--env-file PATH]
+Usage: ./bootstrap-vm.sh [--check | --install] [--with-3d] [--with-compute] [--env-file PATH]
 
   --check            Audit CLIs, MCP servers, and Agent Skills (read-only)
   --install          Auto-install all missing CLIs, MCP servers, and Agent Skills
   --with-3d          Also check/install 3D tooling (threejs-skills + wrong-nebula/forma)
-  --env-file PATH    Source environment variables (FAL_KEY, OPENDESIGN_API_KEY, etc.) before setup
+  --with-compute     Also check/install remote compute offload tooling (Agent 37 + Modal CLI/MCP/skills)
+  --env-file PATH    Source environment variables (FAL_KEY, AGENT37_API_KEY, MODAL_TOKEN_*, etc.) before setup
 EOF
       exit 0
       ;;
@@ -137,6 +143,44 @@ if [[ "$WITH_3D" -eq 1 ]]; then
   fi
 fi
 
+if [[ "$WITH_COMPUTE" -eq 1 ]]; then
+  if has_cmd modal; then
+    printf "  [OK]      modal (Modal GPU/Sandbox CLI)\n"
+  else
+    printf "  [MISSING] modal (Modal GPU/Sandbox CLI)\n"
+    MISSING_COUNT=$((MISSING_COUNT + 1))
+    if [[ "$MODE" == "install" ]]; then
+      if has_cmd uv; then
+        echo "            -> Installing modal CLI via uv tool install..."
+        uv tool install modal || true
+      elif has_cmd pip3; then
+        echo "            -> Installing modal via pip3..."
+        pip3 install --user modal || true
+      else
+        echo "            ! Install uv or pip3 first, then run: uv tool install modal"
+      fi
+    fi
+  fi
+
+  if [[ -n "${AGENT37_API_KEY:-}" ]]; then
+    printf "  [OK]      ENV: AGENT37_API_KEY is set\n"
+  else
+    printf "  [INFO]    ENV: AGENT37_API_KEY not set (set in ~/.env.vm for Agent 37 offload)\n"
+    AUTH_NOTES+=("Set AGENT37_API_KEY from https://www.agent37.com/dashboard/cloud/api-keys")
+  fi
+
+  if [[ -f "$HOME/.modal.toml" || ( -n "${MODAL_TOKEN_ID:-}" && -n "${MODAL_TOKEN_SECRET:-}" ) ]]; then
+    printf "  [OK]      AUTH: Modal credentials detected\n"
+    if [[ "$MODE" == "install" && ! -f "$HOME/.modal.toml" && -n "${MODAL_TOKEN_ID:-}" && -n "${MODAL_TOKEN_SECRET:-}" ]] && has_cmd modal; then
+      echo "            -> Writing Modal token config via modal token set..."
+      modal token set --token-id "$MODAL_TOKEN_ID" --token-secret "$MODAL_TOKEN_SECRET" || true
+    fi
+  else
+    printf "  [INFO]    AUTH: Modal not authenticated yet\n"
+    AUTH_NOTES+=("Authenticate Modal via 'modal setup' (Mac) or export MODAL_TOKEN_ID & MODAL_TOKEN_SECRET (VM)")
+  fi
+fi
+
 # ------------------------------------------------------------
 # 2. Claude Code MCP Servers
 # ------------------------------------------------------------
@@ -212,6 +256,13 @@ else
     "Install OpenDesign CLI ('od mcp install claude') or set OPENDESIGN_API_KEY and re-run bootstrap"
 fi
 
+if [[ "$WITH_COMPUTE" -eq 1 ]]; then
+  check_or_install_mcp \
+    "agent37-docs" \
+    "claude mcp add --transport http agent37-docs https://www.agent37.com/docs/mcp" \
+    ""
+fi
+
 # ------------------------------------------------------------
 # 3. Global Agent Skills (npx skills add -g)
 # ------------------------------------------------------------
@@ -281,6 +332,33 @@ for repo in "${SKILL_REPOS[@]}"; do
     fi
   fi
 done
+
+if [[ "$WITH_COMPUTE" -eq 1 ]]; then
+  if echo "$INSTALLED_SKILLS_TEXT" | grep -qiE "agent37"; then
+    printf "  [OK]      Skill pack: agent37 (https://www.agent37.com/docs)\n"
+  else
+    printf "  [MISSING] Skill pack: agent37 (https://www.agent37.com/docs)\n"
+    MISSING_COUNT=$((MISSING_COUNT + 1))
+    if [[ "$MODE" == "install" ]] && has_cmd npx; then
+      echo "            -> Installing Agent 37 skill..."
+      npx -y skills add https://www.agent37.com/docs -g -y || echo "            ! Install manually: npx skills add https://www.agent37.com/docs -g"
+    fi
+  fi
+
+  if echo "$INSTALLED_SKILLS_TEXT" | grep -qiE "^modal$"; then
+    printf "  [OK]      Skill pack: modal (official versioned skill)\n"
+  else
+    printf "  [MISSING] Skill pack: modal (official versioned skill)\n"
+    MISSING_COUNT=$((MISSING_COUNT + 1))
+    if [[ "$MODE" == "install" ]] && has_cmd modal; then
+      echo "            -> Installing Modal official skill..."
+      modal skills install --claude --global -y || true
+    elif [[ "$MODE" == "install" ]] && has_cmd uvx; then
+      echo "            -> Installing Modal official skill via uvx..."
+      uvx modal skills install --claude --global -y || true
+    fi
+  fi
+fi
 
 # ------------------------------------------------------------
 # Summary & Next Auth Steps

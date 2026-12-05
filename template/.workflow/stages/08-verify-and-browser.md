@@ -19,7 +19,8 @@
      - Verify all 4 UI states where applicable: **Default, Loading, Empty, Error**.
      - Inspect the browser **Console** and **Network** tabs: confirm zero uncaught errors, zero unexpected 4xx/5xx responses, and zero WebGL/3D warnings (if 3D is present).
      - Confirm domain citations and disclaimers render accurately.
-   - *(If running on a headless Linux VM where Chrome GUI is unavailable, run Playwright headless checks with screenshots + console/network error assertions instead, and note it in the report.)*
+   - *(If running on a headless Linux VM where Chrome GUI is unavailable, run Playwright headless checks with screenshots + console/network error assertions instead—or offload to an **Agent 37** `agent37-ubuntu` VM with XFCE + Firefox on port `6080` and share the signed URL!)*
+   - *(For Docker Compose / real DB / Android 14 APK verification -> offload to **Agent 37** `vm` / `agent37-android`; for CUDA / Blender / GPU verification -> offload to **Modal** via `.workflow/compute-offload.md` / `/offload`, ensuring ephemeral cleanup!)*
 3. **Fix Any Defects Found:**
    - Report defects with clear reproduction steps, write/update a test covering each defect, fix cleanly, and re-verify.
 

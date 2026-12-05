@@ -121,6 +121,8 @@ if phase_mode == "docs_only":
              "Project scaffolding (npx create-*) is locked in docs_only mode."),
             (r"(^|[;&|\s])wrangler\s+(init|deploy|dev|d1|r2|kv)\b",
              "Cloudflare Wrangler scaffolding/deploy commands are locked in docs_only mode."),
+            (r"(^|[;&|\s])modal\s+deploy\b",
+             "Modal production deployments (modal deploy) are locked in docs_only mode."),
             (r"(^|[;&|\s])(pip|pip3|uv|poetry)\s+install\b",
              "Package install commands are locked in docs_only mode."),
             (r"(^|[;&|\s])(cargo\s+init|go\s+mod\s+init|rails\s+new|django-admin\s+startproject)\b",
@@ -176,6 +178,7 @@ if phase_mode == "code_locked_to_ticket":
         prod_deploy_patterns = [
             r"(^|[;&|\s])wrangler\s+deploy\b",
             r"(^|[;&|\s])vercel\b[^\n]*--prod\b",
+            r"(^|[;&|\s])modal\s+deploy\b",
             r"(^|[;&|\s])gh\s+workflow\s+run\s+deploy-",
         ]
         for pat in prod_deploy_patterns:

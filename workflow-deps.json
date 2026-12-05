@@ -11,7 +11,9 @@
     { "name": "specify", "required": true, "purpose": "GitHub Spec-Kit CLI (constitution, specify, plan, tasks)" },
     { "name": "playwright", "required": false, "purpose": "Headless E2E & VM browser verification" },
     { "name": "od", "required": false, "purpose": "OpenDesign CLI for Stage 4a" },
-    { "name": "forma", "required": false, "purpose": "Fast Rust 3D B-rep engine (wrong-nebula/forma, optional for 3D projects)" }
+    { "name": "forma", "required": false, "purpose": "Fast Rust 3D B-rep engine (wrong-nebula/forma, optional for 3D projects)" },
+    { "name": "uv", "required": false, "purpose": "Fast Python runner (zero-install 'uv run --with modal' for GPU offload)" },
+    { "name": "modal", "required": false, "purpose": "Modal CLI & Python SDK for serverless NVIDIA GPUs and parallel batch jobs" }
   ],
   "mcp_servers": [
     {
@@ -47,6 +49,13 @@
       "env_key": "OPENDESIGN_API_KEY",
       "cli_installer": "od mcp install claude",
       "purpose": "Stage 4a design system, live preview URL, and DESIGN.md"
+    },
+    {
+      "name": "agent37-docs",
+      "transport": "http",
+      "url": "https://www.agent37.com/docs/mcp",
+      "required": false,
+      "purpose": "Live Agent 37 Cloud API/VM documentation search for remote CPU/VM offload"
     }
   ],
   "skills": [
@@ -59,5 +68,9 @@
   ],
   "optional_3d_skills": [
     { "repo": "threejs-skills", "purpose": "Three.js / React Three Fiber / WebGPU scene & shader guidance" }
+  ],
+  "optional_compute_skills": [
+    { "source": "https://www.agent37.com/docs", "installer": "npx skills add https://www.agent37.com/docs -g -y", "purpose": "Agent 37 persistent sandboxes, full Linux VMs, Docker, and Android 14 offload" },
+    { "source": "modal-labs/modal-client", "installer": "modal skills install --claude --global -y", "purpose": "Modal NVIDIA GPU functions, sandboxes, volumes, and parallel batch offload" }
   ]
 }

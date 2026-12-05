@@ -65,6 +65,6 @@ if state.get("return_stage"):
 print(f" SAFETY LOCK    : {phase_mode} | Project: {proj_mode} | Branch: {branch}")
 print(f" LINEAR TICKET  : {ticket} | Env: {env_hint}")
 print(f" MODEL TARGET   : {rec_model.upper()} (effort: {rec_effort}) | Context cap: <35%")
-print(" NEXT COMMAND   : /next | /advance | /revisit <stage> | /resume | /bug")
+print(" NEXT COMMAND   : /next | /advance | /offload | /revisit <stage> | /resume | /bug")
 print("============================================================")
 PYEOF

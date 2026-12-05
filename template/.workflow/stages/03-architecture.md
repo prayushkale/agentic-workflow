@@ -16,6 +16,7 @@
      - Exact framework, strict TypeScript/language setup, and hosting bindings (e.g., Cloudflare Workers/Pages/D1/R2/KV).
      - **Pure deterministic domain logic boundary:** Strictly separate core business/domain rules from UI and I/O so every rule can be unit-tested with direct provenance links.
      - Data schemas, API contracts, auth/rate-limit boundaries (if applicable), and error-handling strategy.
+     - **Remote Compute Offload Boundary (if `compute_profile` is enabled):** Explicitly separate dev/build-time offload (**Agent 37** VMs/Docker/Android or **Modal** asset/render pipelines) from runtime GPU services (e.g., Cloudflare/Vercel frontend calling a scale-to-zero **Modal** `@modal.fastapi_endpoint` + `modal.Volume`), including cost caps and cleanup guarantees.
      - Testing strategy (unit, integration, E2E) and folder structure.
 3. **Write Architecture Decision Records (`docs/adr/`):**
    - Create 3–5 concise ADRs (`docs/adr/001-*.md`, etc.) explaining *why* each major choice won over alternatives.

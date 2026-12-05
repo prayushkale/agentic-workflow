@@ -1,9 +1,9 @@
 # Stage 4b: Stitch Screen Mocks (Gemini 4 Neon High) & Asset Generation (`fal.ai` / `forma`)
 
 - **Model / Effort:** `opus` / `high`
-- **Safety Lock:** `docs_only` (app code locked; `DESIGN.md`, `docs/research/ux/**`, `docs/research/assets/**`, Stitch MCP, `fal.ai` MCP, and `forma-mcp` are ALLOWED!)
+- **Safety Lock:** `docs_only` (app code locked; `DESIGN.md`, `docs/research/ux/**`, `docs/research/assets/**`, Stitch MCP, `fal.ai` MCP, `forma-mcp`, and remote asset renders via `.workflow/scripts/modal-run.py` / `agent37-run.py` are ALLOWED!)
 - **Context Target:** < 35%
-- **Use:** `Google Stitch MCP`, `fal.ai MCP` (2D images, illustrations, icons, textures, video, audio, AI 3D), `forma-mcp` (`wrong-nebula/forma` for fast local parametric 3D models if needed), `Linear MCP`
+- **Use:** `Google Stitch MCP`, `fal.ai MCP` (2D images, illustrations, icons, textures, video, audio, AI 3D), `forma-mcp` (`wrong-nebula/forma` for fast local parametric 3D models if needed), **Modal GPU** (`.workflow/compute-offload.md` for Blender Cycles / photoreal 3D / video renders when needed), `Linear MCP`
 - **Keep Out:** `obra/superpowers`, `src/` application code, package installs
 
 ## Steps
@@ -24,6 +24,7 @@
    - **Tool Check Before Generating:**
      - **2D images, illustrations, textures, videos, audio, organic AI 3D:** Use **`fal.ai` MCP** (check model & estimated price first, get quick user confirmation for batch generations, save outputs in `docs/research/assets/` and log in `AI_USAGE.md`).
      - **Parametric / architectural / mechanical 3D models (`.glb`, `.obj`, `.step`):** Check if [`wrong-nebula/forma`](https://github.com/wrong-nebula/forma) (`forma-mcp`) is faster & cleaner than Blender/AI-3D, and confirm with the user before generating!
+     - **Photorealistic Blender Cycles / GPU 3D renders, custom video/animation frames, or open-weight GPU media:** Offload to **Modal GPU** (`L40S` or `T4`) using `.workflow/compute-offload.md` / `/offload modal ...`, download finished assets into `docs/research/assets/`, verify sandbox termination, and log in `AI_USAGE.md`.
    - Record all generated assets + prompts + file paths in `docs/research/assets/ASSETS.md` and link them in `DESIGN.md` & `docs/research/INDEX.md`.
 4. **Continuous Iterative Feedback Loop:**
    - Share the **live Stitch URL**, generated screen summaries, and generated asset previews.

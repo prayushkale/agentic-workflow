@@ -18,6 +18,7 @@
 - Save ALL research under `docs/research/` (registered in `docs/research/INDEX.md`) and ALL user/curated visual references (screenshots, videos, mockups) under `docs/research/references/`.
 - **VM / IP-Block Rule:** On remote VMs (or whenever direct fetches hit `403`/`429`/WAF), route web/gov/municipal research through **`treg.to`** first (and **`Context7`** for library docs). Never fabricate facts if a fetch fails—stop and ask the user.
 - **Best-Current-Tool Discovery Rule:** Whenever a project needs a specialized capability (3D modeling, image/video asset gen, scraping, GIS, PDFs, auth), **do NOT blindly default to legacy tools from old training data** (e.g., heavy Blender). First research the latest fast, lightweight, agent-native / MCP-ready options (e.g., `wrong-nebula/forma` (`forma-mcp`) for parametric 3D, `fal.ai` MCP for 2D/3D/video/audio assets), compare 2–3 options in plain English, and **get user confirmation** before installing/using.
+- **Remote Compute Offload Rule (Agent 37 & Modal):** Whenever the user mentions **Agent 37** / **Modal** / **GPU** / **VM**—OR whenever the repo needs heavy compute (Blender Cycles/3D renders, CUDA/ML/video/batch fan-out -> **Modal**; Docker/Compose, full Linux VM, Android 14 emulator, XFCE browser, or heavy Rust/C++ builds -> **Agent 37**)—load `.workflow/compute-offload.md` (or use `/offload`), execute via `.workflow/scripts/agent37-run.py` or `uv run --with modal .workflow/scripts/modal-run.py`, pull artifacts back locally, and always clean up ephemeral instances.
 
 ## 4. Linear-First SDLC Traceability
 - **Create Linear work items FIRST**, before executing work.
@@ -25,7 +26,7 @@
 - Post-build issues must always go through `/bug` (Linear Bug -> failing test -> minimal fix -> PR).
 
 ## 5. Deployment Confirmation Gate (Never Auto-Deploy)
-- **NEVER trigger a production deployment** (`wrangler deploy`, `vercel --prod`, `gh workflow run deploy-*`) automatically. Always ask for explicit user confirmation first. CI/CD deploy workflows must require manual dispatch / GitHub Environment approval.
+- **NEVER trigger a production deployment** (`wrangler deploy`, `vercel --prod`, `modal deploy`, `gh workflow run deploy-*`) automatically. Always ask for explicit user confirmation first. CI/CD deploy workflows must require manual dispatch / GitHub Environment approval.
 
 ## 6. Engineering Discipline (Karpathy Principles)
 1. **Think before coding:** State assumptions and verify against `spec.md`, `plan.md`, and `DESIGN.md`.
