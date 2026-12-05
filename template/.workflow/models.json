@@ -1,0 +1,151 @@
+{
+  "context_budget_target_percent": 35,
+  "recommended_max_output_tokens": 16384,
+  "stages": {
+    "00-init": {
+      "name": "Stage 0: Project Init, Tool Audit & Linear SDLC Setup",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage_new": "01a-domain-research",
+      "next_stage_existing": "00b-brownfield-audit",
+      "required_outputs": ["CLAUDE.md", ".workflow/state.json", "docs/research/INDEX.md", "docs/research/references/README.md", "AI_USAGE.md"]
+    },
+    "00b-brownfield-audit": {
+      "name": "Stage 0b: Existing Codebase Audit (Brownfield Only)",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Plan Mode -> Normal Mode for docs (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "01a-domain-research",
+      "required_outputs": ["docs/research/CODEBASE_MAP.md", "docs/research/INDEX.md"]
+    },
+    "01a-domain-research": {
+      "name": "Stage 1a: Domain Grounding, Primary Sources & Visual References",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "01b-grill-and-spec",
+      "required_outputs": ["docs/research/domain/SOURCES.md", "docs/research/domain/DOMAIN_PRIMER.md", "docs/research/references/REFERENCES.md", "docs/research/INDEX.md"]
+    },
+    "01b-grill-and-spec": {
+      "name": "Stage 1b: Grilling, Constitution & Spec",
+      "model": "opus",
+      "effort": "high",
+      "claude_mode": "Plan Mode for Q&A -> Normal Mode for doc writes (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "02-tech-research",
+      "required_outputs": [".specify/memory/constitution.md"]
+    },
+    "02-tech-research": {
+      "name": "Stage 2: Technical Research, Best-Current-Tool Discovery & Verdict",
+      "model": "opus",
+      "effort": "high",
+      "claude_mode": "Plan Mode for discussion -> Normal Mode for docs (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "03-architecture",
+      "required_outputs": ["docs/research/tech/TECH_RESEARCH.md", "docs/research/INDEX.md"]
+    },
+    "03-architecture": {
+      "name": "Stage 3: Architecture Plan & ADRs",
+      "model": "opus",
+      "effort": "high",
+      "claude_mode": "Plan Mode for review -> Normal Mode for docs (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "04a-ui-ux-opendesign",
+      "required_outputs": ["docs/adr"]
+    },
+    "04a-ui-ux-opendesign": {
+      "name": "Stage 4a: OpenDesign System, Live Link & Iterative Review",
+      "model": "opus",
+      "effort": "high",
+      "claude_mode": "Plan Mode for feedback -> Normal Mode for OpenDesign & DESIGN.md (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "04b-ui-ux-stitch-and-assets",
+      "required_outputs": ["DESIGN.md"]
+    },
+    "04b-ui-ux-stitch-and-assets": {
+      "name": "Stage 4b: Stitch Screen Mocks (Gemini 4 Neon High) & Generated Assets (fal.ai / forma)",
+      "model": "opus",
+      "effort": "high",
+      "claude_mode": "Normal Mode for Stitch/fal.ai/forma & docs (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "05-stories-and-linear",
+      "required_outputs": ["DESIGN.md"]
+    },
+    "05-stories-and-linear": {
+      "name": "Stage 5: Story Breakdown, Audit & Linear Backlog Sync",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (docs-only hook active)",
+      "phase_mode": "docs_only",
+      "next_stage": "06-story-0-foundation",
+      "required_outputs": []
+    },
+    "06-story-0-foundation": {
+      "name": "Stage 6: Story 0 — Foundation, Manual-Approval CI/CD & Environment",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (branch + ticket hook active)",
+      "phase_mode": "code_locked_to_ticket",
+      "next_stage": "07-implement-story",
+      "required_outputs": ["AI_USAGE.md"]
+    },
+    "07-implement-story": {
+      "name": "Stage 7: Story Implementation (TDD RED -> GREEN)",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (branch + ticket hook active)",
+      "phase_mode": "code_locked_to_ticket",
+      "next_stage": "08-verify-and-browser",
+      "required_outputs": []
+    },
+    "08-verify-and-browser": {
+      "name": "Stage 8: Automated Tests & Live Chrome Audit",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (branch + ticket hook active)",
+      "phase_mode": "code_locked_to_ticket",
+      "next_stage": "09-review-and-security",
+      "required_outputs": []
+    },
+    "09-review-and-security": {
+      "name": "Stage 9: Convergence, Subagent Review & Security Audit",
+      "model": "opus",
+      "effort": "high",
+      "claude_mode": "Normal Mode (branch + ticket hook active)",
+      "phase_mode": "code_locked_to_ticket",
+      "next_stage": "10-commit-pr-merge",
+      "required_outputs": []
+    },
+    "10-commit-pr-merge": {
+      "name": "Stages 10–13: Atomic Commits, PR, Review & Merge",
+      "model": "haiku",
+      "effort": "low",
+      "claude_mode": "Normal Mode (branch + ticket hook active)",
+      "phase_mode": "code_locked_to_ticket",
+      "next_stage": "07-implement-story",
+      "required_outputs": ["AI_USAGE.md"]
+    },
+    "14-release": {
+      "name": "Stage 14: Final Release Gate (E2E, Security, Manual-Confirm Deploy)",
+      "model": "sonnet",
+      "effort": "high",
+      "claude_mode": "Normal Mode (manual deploy confirmation required)",
+      "phase_mode": "release",
+      "next_stage": "maintenance",
+      "required_outputs": ["README.md", "AI_USAGE.md"]
+    },
+    "maintenance": {
+      "name": "Maintenance Mode (Use /bug for Issues or /revisit for New Changes)",
+      "model": "sonnet",
+      "effort": "medium",
+      "claude_mode": "Normal Mode (use /bug per Linear ticket)",
+      "phase_mode": "code_locked_to_ticket",
+      "next_stage": "maintenance",
+      "required_outputs": []
+    }
+  }
+}

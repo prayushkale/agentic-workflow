@@ -1,0 +1,59 @@
+name: Deploy to Cloudflare (Manual Confirmation Required)
+
+# SAFETY: Never auto-deploys on git push!
+# You MUST either:
+#   1. Click "Run workflow" in GitHub Actions (workflow_dispatch), OR
+#   2. Approve the GitHub Environment ("production") deployment gate.
+#
+# One-time GitHub Setup (2 minutes):
+#   Settings -> Environments -> New environment: "production"
+#   -> Enable "Required reviewers" and add yourself
+#   -> Add Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: 'Type DEPLOY to confirm pushing to Cloudflare production'
+        required: true
+        default: 'DEPLOY'
+
+concurrency:
+  group: deploy-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Verify explicit confirmation
+        run: |
+          if [[ "${{ github.event.inputs.confirm_deploy }}" != "DEPLOY" ]]; then
+            echo "Deployment cancelled: confirmation input did not equal DEPLOY."
+            exit 1
+          fi
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install, Test & Build
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Deploy to Cloudflare via Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "project_name": "",
+  "project_mode": "new",
+  "environment": "auto",
+  "research_proxy": "treg",
+  "deploy_target": "",
+  "current_stage": "00-init",
+  "phase_mode": "docs_only",
+  "active_ticket": "",
+  "active_story_title": "",
+  "linear_project": "",
+  "stage_tickets": {
+    "01a-domain-research": "",
+    "01b-grill-and-spec": "",
+    "02-tech-research": "",
+    "03-architecture": "",
+    "04a-ui-ux-opendesign": "",
+    "04b-ui-ux-stitch-and-assets": "",
+    "05-stories-and-linear": ""
+  },
+  "completed_stages": [],
+  "return_stage": "",
+  "return_phase_mode": "",
+  "return_ticket": "",
+  "return_story_title": "",
+  "revisit_history": [],
+  "allowed_write_paths": [
+    "docs/**",
+    "specs/**",
+    ".specify/**",
+    ".workflow/state.json",
+    "DESIGN.md",
+    "AI_USAGE.md",
+    "CLAUDE.md",
+    "task.txt"
+  ],
+  "notes": "Stage 0: Run /next to initialize project mode, Linear SDLC tickets (FIRST), and references folder."
+}

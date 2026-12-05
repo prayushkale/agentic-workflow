@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "description": "Manifest of CLIs, MCP servers, and Agent Skills required by the Smart Staggered Agentic Workflow",
+  "clis": [
+    { "name": "git", "required": true, "purpose": "Version control & worktrees" },
+    { "name": "gh", "required": true, "purpose": "GitHub PRs, CI status, and manual deploy workflows" },
+    { "name": "node", "required": true, "purpose": "Node.js runtime & npx skills CLI" },
+    { "name": "python3", "required": true, "purpose": "Stage-gate hook & state verifier" },
+    { "name": "claude", "required": true, "purpose": "Claude Code CLI" },
+    { "name": "treg", "required": true, "purpose": "VM-safe external web/domain research proxy (treg.to)" },
+    { "name": "specify", "required": true, "purpose": "GitHub Spec-Kit CLI (constitution, specify, plan, tasks)" },
+    { "name": "playwright", "required": false, "purpose": "Headless E2E & VM browser verification" },
+    { "name": "od", "required": false, "purpose": "OpenDesign CLI for Stage 4a" },
+    { "name": "forma", "required": false, "purpose": "Fast Rust 3D B-rep engine (wrong-nebula/forma, optional for 3D projects)" }
+  ],
+  "mcp_servers": [
+    {
+      "name": "linear-server",
+      "transport": "http",
+      "url": "https://mcp.linear.app/mcp",
+      "purpose": "Linear-first SDLC tickets, stories, and /bug tracking"
+    },
+    {
+      "name": "context7",
+      "transport": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "purpose": "Live up-to-date library documentation"
+    },
+    {
+      "name": "fal-ai",
+      "transport": "http",
+      "url_oauth": "https://mcp.fal.ai/mcp-relay",
+      "url_apikey": "https://mcp.fal.ai/mcp",
+      "env_key": "FAL_KEY",
+      "purpose": "2D image, texture, video, audio, and 3D asset generation via fal.ai subscription"
+    },
+    {
+      "name": "google-stitch",
+      "transport": "http",
+      "url": "https://stitch.googleapis.com/mcp",
+      "purpose": "Stage 4b screen mocks (configured with Claude Code / Gemini 4 Neon High Effort)"
+    },
+    {
+      "name": "opendesign",
+      "transport": "http",
+      "url": "https://api.open-design.ai/mcp",
+      "env_key": "OPENDESIGN_API_KEY",
+      "cli_installer": "od mcp install claude",
+      "purpose": "Stage 4a design system, live preview URL, and DESIGN.md"
+    }
+  ],
+  "skills": [
+    { "repo": "mattpocock/skills", "required": true, "purpose": "/grill-me, /grill-with-docs, to-tickets, /retro" },
+    { "repo": "obra/superpowers", "required": true, "purpose": "git worktrees, TDD, systematic-debugging, verification-before-completion" },
+    { "repo": "vercel-labs/agent-skills", "required": true, "purpose": "React/Next.js performance, accessibility, and web design guidelines" },
+    { "repo": "cloudflare/skills", "required": true, "purpose": "Cloudflare Workers/Pages/D1/R2/Wrangler best practices" },
+    { "repo": "uditgoenka/autoresearch", "required": false, "purpose": "Adversarial architecture reasoning, deep debug, and security audits" },
+    { "repo": "trailofbits/skills", "required": false, "purpose": "Differential review and insecure-defaults security audits" }
+  ],
+  "optional_3d_skills": [
+    { "repo": "threejs-skills", "purpose": "Three.js / React Three Fiber / WebGPU scene & shader guidance" }
+  ]
+}
