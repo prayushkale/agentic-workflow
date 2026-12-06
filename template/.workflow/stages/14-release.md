@@ -8,7 +8,8 @@
 ## Steps
 
 1. **Confirm All Linear Stories Are Done:**
-   - Verify local `main` is up to date, working tree is clean, and all planned Linear stories are **Done**.
+   - Verify local `main` is up to date (`git pull --ff-only`), clean, and that `.workflow/scripts/story.sh list` shows every story `done` and Linear agrees. Parked stories must be resolved or explicitly deferred (log the deferral in `docs/ASSUMPTIONS.md`).
+   - Release edits (README, AI_USAGE, E2E tests) are made on a branch: `git switch -c chore/release-<date>` (main is protected).
 2. **End-to-End Playwright Verification:**
    - Run Playwright CLI E2E tests against the production build / local preview covering every core user journey in `spec.md`.
    - Paste exact passing output.
@@ -26,7 +27,8 @@
 6. **Finalize Documentation & Linear:**
    - Complete `README.md` (overview, setup, architecture, manual CI/CD deploy guide, links to `docs/research/INDEX.md`).
    - Complete `AI_USAGE.md` with a final stage-by-stage reflection.
-   - Commit finalized docs (`docs(release): finalize README and AI_USAGE audit`) and post the live production URL to the Linear Project summary.
+   - Commit finalized docs on the release branch, open a PR and merge it after CI (`gh pr merge --squash --auto`), then `git switch main && git pull --ff-only`. Post the live production URL to the Linear Project summary.
+   - Suggest `/workflow-retro` to capture what to improve in the workflow kit itself.
 
 ## Exit Gate (HARD STOP)
 - Share the live URL, E2E summary, and security audit summary.

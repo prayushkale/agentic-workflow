@@ -1,41 +1,52 @@
+<!-- WORKFLOW-KIT:BEGIN (managed by install.sh --upgrade; edit project rules in section 8 below, not here) -->
 # Project Rules & Smart Workflow Guide (`CLAUDE.md`)
 
-> **Keep this file lean (< 100 lines).** Detailed stage instructions live in `.workflow/stages/` and are loaded ONE stage at a time via `/next` to keep context under 30–40%.
+> Detailed stage instructions live in `.workflow/stages/` and are loaded ONE stage at a time via `/next` to keep context under 30–40%. Vocabulary: Stage, Story, Wave, Story Session, Feature Request, Bug, Revisit, Review Checkpoint, Human Action Card, Assumption, Friction, Autopilot.
 
-## 1. Communication & Beginner-Friendly Mode
-- The user is learning many of these engineering and tooling concepts.
-- Whenever you ask clarifying questions, explain a trade-off, or introduce a technical term (e.g., *worktree*, *V8 isolate*, *WCAG AA*, *ADR*, *B-rep*, *workflow_dispatch*), include a **1-sentence plain-English explanation** of what it means and why it matters.
-- Ask questions in small batches (3–5 questions max) and **always wait for iterative feedback** before finalizing any deliverable.
+## 1. Communication: Assume the User Knows Nothing
+- Explain every technical term in one plain-English sentence (what it is, why it matters). Ask in small batches (3–5 questions) and wait for feedback before finalizing.
+- **Human Action Card (mandatory)** for anything only the human can do (create a token, log in, click a setting). Never just name it or drop a link. Use: **What** / **Why the project needs it** / **Steps** (numbered, exact URLs and button labels) / **Check it worked** / **Send back** (never paste secrets into chat). Reuse `.workflow/guides/*.md` when one exists; write a new card in the same format when not.
 
-## 2. Smart Staggered Workflow & Rewind Rules
-- **Single source of truth:** `.workflow/state.json` tracks our current stage, safety lock, Linear tickets, and rewind stack (`return_stage`).
-- **Never skip stages or start coding early.** Casual replies like *"looks good"* or *"plan is fine"* do **NOT** advance the stage or unlock coding. Only `/advance` transitions stages, and `/revisit <stage> "<reason>"` lets the user jump back to refine an earlier stage (like UI/UX) and `/resume` cleanly.
-- **Progressive disclosure (< 35% context):** Read ONLY the active stage file via `/next`. Delegate heavy repo scans and code reviews to subagents. After `/advance`, always instruct the user to run `/clear`.
-- **Mechanical enforcement:** `.claude/hooks/stage-gate.sh` physically blocks app code during Stages 0–5 and blocks editing directly on `main`/`master` during Stages 6–13 & `/bug`. Never bypass hooks.
-- **Live Links Always:** Whenever starting work in an external interactive tool (OpenDesign, Stitch, preview deployments, PRs, Linear), **immediately post the clickable URL** so the user can watch and review live.
+## 2. Staggered Workflow, State & Git Rules
+- `.workflow/state.json` = phase-level state (current stage, safety lock, stage tickets, revisit stack). During the Story Loop each Story's progress lives in `.workflow/stories/<TICKET>.json` on its own branch, and the active ticket comes from the branch name (`feat|fix|chore/<ticket>-<slug>`).
+- **Never skip stages.** "Looks good" does not advance anything: only `/advance` (or `/revisit` + `/resume`) moves stages.
+- **Never commit on local `main` once Story 0 starts.** Story work is committed on the story branch inside its worktree (`.workflow/scripts/story.sh start <TICKET>`). Workflow/doc changes made on main go through `.workflow/scripts/commit-state.sh "<msg>" <paths>` (pushes immediately in Stages 0–5; short-lived PR + auto-merge afterwards). Never force-push main.
+- **Progressive disclosure:** read only the active stage file; delegate heavy scans/reviews to subagents; suggest `/clear` after `/advance`.
+- **Hooks are law:** `.claude/hooks/stage-gate.sh` blocks code in Stages 0–5, edits on main, commits on main, prod deploys, and risky autopilot actions. Never work around a hook.
+- **Credentials:** check them only with `.workflow/scripts/check-env.sh` (prints set / not set). Never `echo`, `cat`, `grep` or print a key, `.env` file or token. Leak scans use `gitleaks git --pre-commit --redact --staged` (or `gitleaks dir --redact`).
 
-## 3. Research, References, Best-Current-Tool & VM Resilience
-- Save ALL research under `docs/research/` (registered in `docs/research/INDEX.md`) and ALL user/curated visual references (screenshots, videos, mockups) under `docs/research/references/`.
-- **VM / IP-Block Rule:** On remote VMs (or whenever direct fetches hit `403`/`429`/WAF), route web/gov/municipal research through **`treg.to`** first (and **`Context7`** for library docs). Never fabricate facts if a fetch fails—stop and ask the user.
-- **Best-Current-Tool Discovery Rule:** Whenever a project needs a specialized capability (3D modeling, image/video asset gen, scraping, GIS, PDFs, auth), **do NOT blindly default to legacy tools from old training data** (e.g., heavy Blender). First research the latest fast, lightweight, agent-native / MCP-ready options (e.g., `wrong-nebula/forma` (`forma-mcp`) for parametric 3D, `fal.ai` MCP for 2D/3D/video/audio assets), compare 2–3 options in plain English, and **get user confirmation** before installing/using.
-- **Remote Compute Offload Rule (Agent 37 & Modal):** Whenever the user mentions **Agent 37** / **Modal** / **GPU** / **VM**—OR whenever the repo needs heavy compute (Blender Cycles/3D renders, CUDA/ML/video/batch fan-out -> **Modal**; Docker/Compose, full Linux VM, Android 14 emulator, XFCE browser, or heavy Rust/C++ builds -> **Agent 37**)—load `.workflow/compute-offload.md` (or use `/offload`), execute via `.workflow/scripts/agent37-run.py` or `uv run --with modal .workflow/scripts/modal-run.py`, pull artifacts back locally, and always clean up ephemeral instances.
+## 3. Visibility: Live Links, Preview, Review Checkpoints, Screenshots
+- **Live links always:** the moment you open OpenDesign, Stitch, a PR, Linear or a preview, print the clickable URL. Put the current design/preview URL in `.workflow/preview.json` (`{"label": "...", "url": "..."}`) so the status line shows it.
+- **Preview:** each Story Session runs its dev server on its own port (`port` in its story file; `.workflow/scripts/story.sh list` shows all). Start it in the background and print `http://localhost:<port>`.
+- **Review Checkpoint** after Stages 4a, 4b and every Story with UI (end of Stage 8): write `docs/reviews/<stage-or-TICKET>.md` from `.workflow/templates/review-checkpoint.md` (what was built, how to open it, what was auto-verified, the human-taste checklist, screenshots, open Assumptions) and present it. `/advance` refuses until it says `Approved: yes`. Autopilot self-approves and lists it in the morning report.
+- **Screenshots:** desktop 1440px + mobile 375px into `docs/screenshots/<stage-or-TICKET>/`, referenced from the Review Checkpoint, PR and Linear.
 
-## 4. Linear-First SDLC Traceability
-- **Create Linear work items FIRST**, before executing work.
-- Move the active ticket to **In Progress** when starting, add concise checkpoint comments (including live design/PR links) as work evolves, move to **In Review** on PR creation, and **Done** only after verification/merge.
-- Post-build issues must always go through `/bug` (Linear Bug -> failing test -> minimal fix -> PR).
+## 4. Assumptions, Limitations & Friction
+- Every assumption you make and every limitation you discover goes in `docs/ASSUMPTIONS.md` as a table row (date, stage/ticket, type `assumption|limitation|autopilot-decision`, statement, status `open|confirmed|wrong`, link) the moment it happens. `.workflow/scripts/wf.py assumptions --open` lists open ones.
+- Anything in the workflow itself that broke, stalled or prompted needlessly: `python3 .workflow/scripts/wf.py friction "<what happened>"`. `/workflow-retro` turns these into kit improvements.
 
-## 5. Deployment Confirmation Gate (Never Auto-Deploy)
-- **NEVER trigger a production deployment** (`wrangler deploy`, `vercel --prod`, `modal deploy`, `gh workflow run deploy-*`) automatically. Always ask for explicit user confirmation first. CI/CD deploy workflows must require manual dispatch / GitHub Environment approval.
+## 5. Linear-First SDLC Traceability
+- Create Linear work items FIRST. Assignee is always the user (`me`); label `agent: claude` on Stories Claude builds and `human` on steps only the user can do. Use "blocked by" relations for Story dependencies.
+- Ticket flow: In Progress when starting → checkpoint comments with live links → In Review on PR → Done after merge. Parked: Blocked + label `needs-human` + a comment with the reason.
+- New/changed behaviour after Stage 5 goes through `/feature`; broken behaviour goes through `/bug`.
 
-## 6. Engineering Discipline (Karpathy Principles)
-1. **Think before coding:** State assumptions and verify against `spec.md`, `plan.md`, and `DESIGN.md`.
-2. **Simplicity first:** Write the minimum clean code needed for the active story.
-3. **Surgical changes:** Touch ONLY files relevant to the active Linear ticket.
-4. **Goal-driven verification:** Prove every change with fresh command output and browser checks.
+## 6. Deployment Confirmation Gate (Never Auto-Deploy)
+- **NEVER trigger a production deployment** (`wrangler deploy`, `vercel --prod`, `modal deploy`, `gh workflow run deploy-*`) without explicit user confirmation in chat; autopilot never deploys. CI/CD deploy workflows require manual dispatch + GitHub Environment approval.
 
-## 7. Project Tech Commands (Populated in Stage 6 / Story 0)
-- **Dev server:** `<!-- populated in Stage 6 -->`
+## 7. Engineering Discipline (Karpathy Principles)
+1. **Think before coding:** state assumptions (and log them, §4); verify against `spec.md`, `plan.md`, `DESIGN.md`.
+2. **Simplicity first:** the minimum clean code for the active Story.
+3. **Surgical changes:** touch only files in the Story's `touches` area.
+4. **Goal-driven verification:** prove every change with fresh command output and browser checks.
+
+## 7b. Research, Tools & Remote Compute
+- Research goes under `docs/research/` (registered in `docs/research/INDEX.md`); visual references under `docs/research/references/`. On VMs or when fetches hit 403/429/WAF use `treg` (and `Context7` for library docs); never invent facts.
+- **Best-Current-Tool rule:** before adopting a specialized tool (3D, asset generation, scraping, GIS, PDFs, auth) research 2–3 current agent-native options, compare them in plain English, and get confirmation.
+- **Remote Compute Offload rule:** when the user mentions Agent 37 / Modal / GPU / VM, or the work needs heavy compute (Blender/CUDA/ML/video/batch → Modal; Docker/Compose, full Linux VM, Android emulator, heavy builds → Agent 37), load `.workflow/compute-offload.md` (or `/offload`), pull artifacts back, and always clean up instances. Autopilot never starts paid compute: it parks the Story.
+<!-- WORKFLOW-KIT:END -->
+
+## 8. Project Tech Commands & Rules (Populated in Stage 6 / Story 0; never overwritten by upgrades)
+- **Dev server (takes a port):** `<!-- populated in Stage 6, e.g. npm run dev -- --port <port> -->`
 - **Typecheck:** `<!-- populated in Stage 6 -->`
 - **Lint:** `<!-- populated in Stage 6 -->`
 - **Unit/Integration tests:** `<!-- populated in Stage 6 -->`

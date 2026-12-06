@@ -9,7 +9,7 @@
 ## Steps
 
 1. **Spec & Design Convergence (`/speckit-converge`):**
-   - Audit `git diff main...HEAD` against `spec.md`, `plan.md`, `DESIGN.md`, and `active_ticket`'s Acceptance Criteria. Flag any drift or missing edge cases.
+   - Audit `git diff origin/main...HEAD` against `spec.md`, `plan.md`, `DESIGN.md`, and `active_ticket`'s Acceptance Criteria. Flag any drift or missing edge cases.
 2. **UI/React Best-Practices Check (if UI files changed):**
    - Audit changed frontend files against `vercel-labs/agent-skills` (accessibility, composition, performance, avoiding layout shift).
 3. **Independent Subagent Review (`pr-review-toolkit`):**
@@ -19,7 +19,8 @@
 5. **Plain-English Severity Report + Human Diff Review:**
    - Summarize findings grouped by **Critical / Important / Nit**, with plain-English explanations of *why* each issue matters.
    - **STOP and ask the user** which fixes to apply. Apply approved fixes and re-run tests.
-   - Remind the user to run `git diff main` in their terminal for a quick human sanity check.
+   - Remind the user they can run `git diff origin/main...HEAD` in this worktree for a quick human sanity check.
+   - Add unfixed Nits and any accepted risk to the Review Checkpoint (`docs/reviews/<TICKET>.md`) and, if they are limitations, to `docs/ASSUMPTIONS.md`.
 
 ## Exit Gate (HARD STOP)
 - Confirm zero unresolved Critical/Important issues and green tests.

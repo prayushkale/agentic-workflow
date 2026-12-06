@@ -1,21 +1,15 @@
 ---
-description: Finish a /revisit refinement, commit changes, update Linear, and return cleanly to where you left off
+description: Finish a /revisit refinement, commit changes, update Linear and stories, and return cleanly to where you left off
 ---
 
 # Resume Previous Stage After Revisit (`/resume`)
 
-Use this when you are **completely satisfied** with the refinements made during a `/revisit` loop.
+Use when the user is satisfied with the refinements made during `/revisit` (main checkout).
 
-1. Read `.workflow/state.json` and confirm `return_stage` is set. (If `return_stage` is empty, inform the user and suggest `/advance` instead.)
-2. Run `.workflow/stage-check.sh verify` to verify required files for the revisited stage exist.
-3. **Commit the Refinement:**
-   - Stage and commit the updated design/spec/architecture files cleanly (e.g. `design(revisit): add interactive filter drawer to DESIGN.md`).
-4. **Update Linear & Check Downstream Impact:**
-   - Post a summary comment (including commit hash and any updated OpenDesign/Stitch live URLs) on the revisited stage's Linear ticket and move it back to **Done**.
-   - **Important SDLC check:** Ask the user in plain English:
-     > *"Did this refinement add new features or change Acceptance Criteria? If yes, should I update `tasks.md` and create/update a Linear story before we resume coding?"*
-   - If the user says yes, update `tasks.md` and create/update the Linear story now before resuming.
-5. **Restore Saved Return Point:**
-   - Run `.workflow/stage-check.sh resume` via Bash.
-   - Commit `.workflow/state.json` (`chore(workflow): resume <return_stage> after <revisited-stage> refinement`).
-6. **HARD STOP:** Print the restored stage, active ticket, and recommended model, and tell the user to run `/clear` and `/next`.
+1. Read `.workflow/state.json`; `return_stage` must be set (else suggest `/advance`).
+2. `.workflow/stage-check.sh verify` → required files for the revisited stage exist. If it is `04a`/`04b`, the Review Checkpoint `docs/reviews/<stage>.md` must say `Approved: yes`.
+3. Linear: summary comment (what changed, live OpenDesign/Stitch URLs) on the revisited stage's ticket → **Done**.
+4. **Downstream impact (ask in plain English):** *"Did this refinement add work or change acceptance criteria? If yes I'll update `tasks.md`, `.workflow/backlog.json` and Linear stories now."* If yes: update them, recompute waves with `python3 .workflow/scripts/wf.py waves --write`, and add "blocked by" relations in Linear.
+5. Run `.workflow/stage-check.sh resume`.
+6. Commit everything: `.workflow/scripts/commit-state.sh "design(revisit): <summary>; resume <return_stage>"`.
+7. **HARD STOP:** print the restored stage and recommended model; tell the user to `/clear` and `/next`.

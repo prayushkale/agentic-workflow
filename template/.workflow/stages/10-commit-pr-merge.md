@@ -1,39 +1,29 @@
-# Stages 10–13: Atomic Commits, PR Creation, Review Loop & Merge
+# Stages 10–13: Atomic Commits, PR, Review Loop & Merge (through the merge lock)
 
 - **Model / Effort:** `haiku` / `low` *(use `sonnet` if addressing non-trivial PR review comments)*
 - **Safety Lock:** `code_locked_to_ticket`
 - **Context Target:** < 25%
-- **Use:** `git`, `gh` CLI, `Linear MCP`, `obra/superpowers` (`receiving-code-review`, `verification-before-completion`, `finishing-a-development-branch`), `mattpocock/skills` (`/retro`)
+- **Use:** `git`, `gh` CLI, `Linear MCP`, `obra/superpowers` (`receiving-code-review`, `verification-before-completion`), `mattpocock/skills` (`/retro`)
 
-## Part A: Atomic Commits, `AI_USAGE.md` & PR Creation (Stages 10–11)
-1. **Pre-Commit Hygiene:**
-   - Run `git status` and `git diff --stat` to confirm zero secrets, debug logs, temp files, or unrelated edits.
-2. **Update `AI_USAGE.md`:**
-   - Add a crisp row for `active_ticket`: tools/skills used, what AI drafted, what the user verified/corrected, and test/browser evidence.
-3. **Atomic Conventional Commits & Push:**
-   - Group changes into logical atomic commits (e.g., `test(...)`, `feat(...)`, `docs(...)`) and push the branch to `origin`.
-4. **Open Pull Request (`gh pr create`):**
-   - Create a PR targeting `main` linked to `active_ticket`, including:
-     - Plain-English summary & domain citations implemented
-     - Verbatim Acceptance Criteria checklist (checked only where verified)
-     - Test & Chrome verification evidence
-     - Brief AI Usage & Human Audit note
-   - Move `active_ticket` to **In Review** via `Linear MCP`.
+## Part A: Commits, `AI_USAGE.md` & PR (Stages 10–11)
+1. **Hygiene:** `git status` / `git diff --stat origin/main...HEAD`: no debug logs, temp files or edits outside `touches` without a logged reason. Secrets: `gitleaks git --pre-commit --redact --staged` (if installed). Never print `.env` contents or keys.
+2. **`AI_USAGE.md`:** a row for this ticket (tools/skills, what AI drafted, what the human verified, test/browser evidence) plus the usage row (`/advance` step D).
+3. **Atomic conventional commits** on the story branch and `git push -u origin HEAD`.
+4. **PR:** `gh pr create --base main` linked to `<TICKET>` with: plain-English summary, domain citations, Acceptance Criteria checklist (checked only where verified), test + browser evidence, screenshots (`docs/screenshots/<TICKET>/`), link to the Review Checkpoint `docs/reviews/<TICKET>.md`, AI-usage note. Linear → **In Review** with the PR link.
 
-## Part B: CI / Review Feedback & Retrospective (Stage 12)
-*(Run after CI finishes or reviewer comments arrive)*
-5. Fetch status/comments via `gh pr checks` and `gh pr view --comments`.
-6. Follow `receiving-code-review`: evaluate every comment technically against `spec.md` and `plan.md` before accepting—push back with evidence if a suggestion would cause a regression, fix valid issues, re-verify (`verification-before-completion`), and push.
-7. If a real bug or repeated AI mistake occurred, run `/retro` to propose at most 1–2 crisp rules for `CLAUDE.md` or linter config.
+## Part B: CI / Review Feedback (Stage 12)
+5. `gh pr checks` and `gh pr view --comments`.
+6. `receiving-code-review`: evaluate each comment against `spec.md` / `plan.md`; push back with evidence when a suggestion would regress; fix valid ones, re-verify, push.
+7. A real bug or repeated AI mistake → `/retro` for at most 1–2 rules (project `CLAUDE.md` §8 or lint config). A problem with the *workflow itself* → `python3 .workflow/scripts/wf.py friction "<what>"`.
 
-## Part C: Merge & Cleanup (Stage 13)
-*(Run ONLY after CI is green and the user approves merging)*
-8. Follow `finishing-a-development-branch`:
-   - Squash-merge via `gh pr merge --squash --delete-branch`
-   - Update local `main` and verify `main` CI is green
-   - Remove the story's git worktree
-   - Move `active_ticket` to **Done** via `Linear MCP`
+## Part C: Merge (Stage 13)
+8. Interactive: ask the user "merge now?" (autopilot: authorised, no question).
+9. `.workflow/scripts/story.sh merge --test-cmd "<test command from CLAUDE.md §8>"`. One story merges at a time across all sessions (merge lock): it rebases on the latest `origin/main`, re-runs the tests, marks the story `done`, pushes, and merges the PR once required CI passes (auto-merge when available, otherwise it waits for CI itself).
+   - Exit 3 = conflict in files outside this story's area → STOP and explain to the user (autopilot: park).
+   - Exit 4 = conflict in this story's own files → `git rebase origin/main`, resolve, test, commit, re-run.
+   - Exit 5 / 7 = tests or CI failed → fix, re-run.
+10. Linear → **Done** with the PR link.
 
 ## Exit Gate (HARD STOP)
-- **More stories remaining?** Tell the user: *"Run `/advance` (loops back to Stage 7), then `/clear`, switch to `/model sonnet`, and run `/next` for the next Linear story."*
-- **All stories Done?** Tell the user: *"Run `/advance 14-release`, then `/clear`, and run `/next` for the Final Release Gate!"*
+- Tell the user: *"`<TICKET>` is merged. Close this pane. In the main session run `.workflow/scripts/story.sh cleanup <TICKET>` (removes this worktree), then `/parallel` to start whatever became ready."*
+- All stories done (main session): `/advance 14-release`, `/clear`, `/next`.

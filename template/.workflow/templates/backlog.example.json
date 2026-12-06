@@ -1,0 +1,9 @@
+{
+  "base_port": 5173,
+  "stories": [
+    {"ticket": "ENG-10", "title": "Story 0: Foundation & CI/CD", "slug": "foundation", "depends_on": [], "touches": ["package.json", ".github/**", "src/app/**"], "ui": false},
+    {"ticket": "ENG-11", "title": "Sign in with email", "slug": "sign-in", "depends_on": ["ENG-10"], "touches": ["src/auth/**", "src/routes/login/**"], "ui": true},
+    {"ticket": "ENG-12", "title": "Dashboard shell", "slug": "dashboard", "depends_on": ["ENG-10"], "touches": ["src/routes/dashboard/**", "src/components/layout/**"], "ui": true},
+    {"ticket": "ENG-13", "title": "Usage chart", "slug": "usage-chart", "depends_on": ["ENG-12"], "touches": ["src/routes/dashboard/chart/**"], "ui": true}
+  ]
+}

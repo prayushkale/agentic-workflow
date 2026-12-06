@@ -24,7 +24,7 @@
    - If heavy CPU/VM or GPU signals were found, record them in `.workflow/state.json -> compute_profile` and note recommended **Agent 37** / **Modal** offload rules (see `.workflow/compute-offload.md`).
 3. **Update `docs/research/INDEX.md`:**
    - Register `docs/research/CODEBASE_MAP.md` with today's verified date.
-4. **Update `CLAUDE.md` Section 6 (Tech Commands):**
+4. **Update `CLAUDE.md` §8 (Project Tech Commands):**
    - Record the existing project's verified dev, lint, typecheck, and test commands (read from `package.json` / config files—do NOT run installs).
 
 ## Exit Gate (HARD STOP)
