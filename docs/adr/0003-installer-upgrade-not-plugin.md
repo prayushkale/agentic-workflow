@@ -1,0 +1,3 @@
+# Distribute kit updates with `install.sh --upgrade`, not a Claude Code plugin
+
+A plugin marketplace would auto-update commands and hooks, but plugin commands are namespaced (`/next` becomes `/<plugin>:next`) and plugins cannot ship the per-project pieces the kit depends on (`.workflow/state.json`, `CLAUDE.md` rules, the status line, project env). So the kit stays copy-based: `install.sh --upgrade` replaces kit-owned files (tracked in `.workflow/kit-manifest.txt` so dropped files are pruned), migrates `state.json` by adding fields, replaces only the `WORKFLOW-KIT` block of `CLAUDE.md`, de-duplicates kit hooks in `settings.json`, and stamps `.workflow/VERSION`; the session banner announces when a project is behind.

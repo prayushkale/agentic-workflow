@@ -1,0 +1,5 @@
+# Autopilot runs one fresh headless session per Story from a shell loop
+
+A Stop hook can keep one interactive session working forever, but its context keeps growing (no hook can `/clear`), one stuck turn stalls the whole backlog, and interactive auto mode falls back to prompting after repeated blocks. Autopilot therefore uses `autopilot.sh` lanes that run `claude -p "/autopilot-story <TICKET>" --permission-mode auto --permission-prompts none` once per Story in that Story's worktree, so every Story starts with empty context and a failure costs one Story. Auto mode and "no prompts" are passed as flags per run because Claude Code only honours them from user-level settings or flags; the user's daytime setup is untouched. The lanes must be started by the user (`autopilot-start.sh`), because launching approval-free agent loops is something Claude's own safety classifier rightly refuses.
+
+**Consequences:** panes show a formatted log (`stream-view.py`) instead of the normal chat UI; usage-limit waits rely on `CLAUDE_CODE_RETRY_WATCHDOG=1` plus the lane sleeping until `resetsAt`.

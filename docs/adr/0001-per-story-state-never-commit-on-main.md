@@ -1,0 +1,5 @@
+# Per-story state files, and no commits on local main after Story 0
+
+In v1 `/advance` committed `.workflow/state.json` on whatever branch was checked out; after a squash merge that was local `main`, which then diverged from `origin/main` and every new PR conflicted. With parallel Story Sessions a single shared state file would conflict on every merge. So during the Story Loop each Story's progress lives in `.workflow/stories/<TICKET>.json` on its own branch (unique file names never conflict), the active ticket comes from the branch name, `state.json` only holds phase-level state, append-only logs merge with `merge=union`, and the stage-gate hook blocks `git commit` on `main` once Story 0 starts. Workflow commits on `main` go through `commit-state.sh` (push immediately in Stages 0–5, short-lived PR afterwards).
+
+**Considered Options:** state outside git (gitignored, lost across Mac/VM); a PR for every docs stage (heavy for a solo developer); Linear as the only source of truth (scripts would need MCP access).
