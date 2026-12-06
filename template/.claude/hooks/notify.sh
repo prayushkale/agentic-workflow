@@ -14,8 +14,16 @@
 #   WORKFLOW_SOUND_ATTENTION=Sosumi     -> macOS sound for permission/attention (/System/Library/Sounds/*.aiff)
 #   WORKFLOW_SOUND_DONE=Glass           -> macOS sound for stop/idle
 #   WORKFLOW_SOUND_VOLUME=2             -> afplay volume multiplier (1 = normal)
-#   WORKFLOW_AUDIO_VOICE=Samantha       -> macOS voice for the spoken summary
-#   WORKFLOW_AUDIO_RATE=195             -> speech rate (words per minute)
+#   WORKFLOW_TTS=say                    -> force macOS `say` even when Kitten TTS is installed
+#   WORKFLOW_TTS_VOICE=Jasper           -> Kitten voice: Jasper Bella Luna Bruno Rosie Hugo Kiki Leo
+#   WORKFLOW_TTS_SPEED=1.0              -> Kitten speed multiplier
+#   WORKFLOW_TTS_MODEL=KittenML/kitten-tts-mini-0.8
+#   WORKFLOW_TTS_HOME=~/.local/share/agentic-workflow/tts
+#   WORKFLOW_AUDIO_VOICE=Samantha       -> macOS `say` voice (fallback when Kitten isn't installed)
+#   WORKFLOW_AUDIO_RATE=195             -> `say` speech rate (words per minute)
+#
+# Natural voice: run .workflow/scripts/tts-setup.sh once per Mac. Without it (or if it fails) the
+# hook uses macOS `say`, which sounds robotic unless a Premium voice is installed.
 #   WORKFLOW_NTFY_TOPIC=my-topic        -> phone push via https://ntfy.sh (VMs, and autopilot parks)
 #   WORKFLOW_WEBHOOK_URL=https://...    -> Discord/Slack/custom JSON webhook
 #   WORKFLOW_AUTOPILOT=1                -> set by autopilot runs: silent, push only on "park"
@@ -137,16 +145,33 @@ if [[ "$(uname -s)" == "Darwin" && -z "${SSH_CONNECTION:-}" ]]; then
     RATE="${WORKFLOW_AUDIO_RATE:-195}"
     VOICE="${WORKFLOW_AUDIO_VOICE:-}"
     SPEAK="${WORKFLOW_SPEECH:-1}"
+    TTS_PY="${WORKFLOW_TTS_HOME:-$HOME/.local/share/agentic-workflow/tts}/venv/bin/python"
+    TTS_SCRIPT="$PROJECT_ROOT/.workflow/scripts/tts-speak.py"
+    if [[ "${WORKFLOW_TTS:-kitten}" == "say" || ! -x "$TTS_PY" || ! -f "$TTS_SCRIPT" ]]; then TTS_PY=""; fi
     # Chime first (twice when loud), then speech; detached so Claude Code never waits on audio.
+    # Kitten renders while the chime plays; any Kitten failure falls back to `say`.
     nohup bash -c '
       snd="/System/Library/Sounds/$1.aiff"
       [[ -f "$snd" ]] || snd="/System/Library/Sounds/Glass.aiff"
+      wav=""
+      if [[ "$4" != "0" && -n "$8" ]]; then
+        tmp="$(mktemp -d)"; wav="$tmp/line.wav"
+        "$8" -I "$9" --out "$wav" --voice "${10}" --speed "${11}" --model "${12}" "$7" 2>/dev/null &
+        tts_pid=$!
+      fi
       afplay -v "$2" "$snd" 2>/dev/null
       [[ "$3" == "1" ]] && afplay -v "$2" "$snd" 2>/dev/null
       if [[ "$4" != "0" ]]; then
-        if [[ -n "$6" ]]; then say -v "$6" -r "$5" "$7"; else say -r "$5" "$7"; fi
+        if [[ -n "$wav" ]] && wait "$tts_pid" && [[ -s "$wav" ]]; then
+          afplay "$wav" 2>/dev/null
+        elif [[ -n "$6" ]]; then say -v "$6" -r "$5" "$7"
+        else say -r "$5" "$7"; fi
       fi
-    ' _ "$SOUND" "$VOLUME" "$LOUD" "$SPEAK" "$RATE" "$VOICE" "$SUMMARY" >/dev/null 2>&1 &
+      [[ -n "$wav" ]] && rm -rf "$tmp"
+      exit 0
+    ' _ "$SOUND" "$VOLUME" "$LOUD" "$SPEAK" "$RATE" "$VOICE" "$SUMMARY" \
+        "$TTS_PY" "$TTS_SCRIPT" "${WORKFLOW_TTS_VOICE:-Jasper}" "${WORKFLOW_TTS_SPEED:-1.0}" \
+        "${WORKFLOW_TTS_MODEL:-KittenML/kitten-tts-mini-0.8}" >/dev/null 2>&1 &
   fi
 else
   # Remote Linux VM / SSH: push + terminal bell
