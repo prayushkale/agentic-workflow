@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Mechanical Stage-Gate Hook for Claude Code (PreToolUse)
-# - Blocks application code writes & scaffolding during Stages 0-5 (phase_mode == "docs_only")
-# - Blocks code writes on main/master or without an active Linear ticket during Stages 6-13 & /bug
+# Mechanical Stage-Gate Hook for Claude Code (PreToolUse). Runs in EVERY permission mode (incl. auto/bypass).
+# - Stages 0-5 (phase_mode == "docs_only"): blocks application code writes & scaffolding.
+# - Stages 6+ / bug / maintenance: code edits need a ticket (from the branch name feat|fix|chore/<TICKET>-slug,
+#   or state.json active_ticket) and must not happen on main/master.
+# - Never commit on local main once Story 0 has started (local main must never diverge from origin/main);
+#   workflow-state commits on main go through .workflow/scripts/commit-state.sh, which branches + PRs.
+# - Production deploys are blocked outside Stage 14.
+# - Autopilot runs (WORKFLOW_AUTOPILOT=1) additionally may not start paid compute or use admin merges.
 # Exit 0 = allow, Exit 2 = hard block with explanation fed back to Claude.
 
 set -euo pipefail
 
-# Locate project root containing .workflow/state.json
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-}"
 if [[ -z "$PROJECT_ROOT" ]]; then
   PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -24,6 +28,7 @@ import fnmatch
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -46,11 +51,18 @@ tool_name = payload.get("tool_name", "")
 tool_input = payload.get("tool_input", {}) or {}
 phase_mode = state.get("phase_mode", "docs_only")
 current_stage = state.get("current_stage", "unknown")
-active_ticket = (state.get("active_ticket") or "").strip()
-allowed_patterns = state.get("allowed_write_paths", [
-    "docs/**", "specs/**", ".specify/**", ".workflow/state.json",
-    "DESIGN.md", "AI_USAGE.md", "CLAUDE.md", "task.txt"
-])
+completed = state.get("completed_stages", []) or []
+autopilot = os.environ.get("WORKFLOW_AUTOPILOT") == "1"
+
+# Workflow bookkeeping files are always writable so transitions and logging never deadlock.
+META_PATHS = [
+    ".workflow/state.json", ".workflow/stories/**", ".workflow/backlog.json", ".workflow/friction.log",
+    ".workflow/preview.json", "AI_USAGE.md", "CLAUDE.md", "DESIGN.md", "docs/**", "specs/**", ".specify/**", "task.txt",
+]
+allowed_patterns = list(dict.fromkeys((state.get("allowed_write_paths") or []) + META_PATHS))
+
+# Once Story 0 has begun, origin/main is protected and local main must never get its own commits.
+main_protected = phase_mode != "docs_only" or "06-story-0-foundation" in completed
 
 def block(reason: str):
     sys.stderr.write(f"\n[STAGE-GATE BLOCKED]\n{reason}\n")
@@ -77,31 +89,69 @@ def matches_allowed(rel_path: str, patterns) -> bool:
             return True
     return False
 
-def get_git_branch() -> str:
+def git_branch(path: str) -> str:
     try:
-        out = subprocess.check_output(
-            ["git", "-C", project_root, "rev-parse", "--abbrev-ref", "HEAD"],
-            stderr=subprocess.DEVNULL,
-            text=True,
+        return subprocess.check_output(
+            ["git", "-C", path, "rev-parse", "--abbrev-ref", "HEAD"],
+            stderr=subprocess.DEVNULL, text=True,
         ).strip()
-        return out
     except Exception:
         return ""
+
+def ticket_from_branch(branch: str) -> str:
+    m = re.match(r"^(?:feat|fix|chore)/([A-Za-z]+-\d+)", branch or "")
+    return m.group(1).upper() if m else ""
+
+def git_dir_for_command(cmd: str) -> str:
+    """Best effort: which checkout does this git command act on? (-C <path> or a leading `cd <path> &&`)."""
+    m = re.search(r"\bgit\s+-C\s+(\S+)", cmd)
+    if m:
+        p = m.group(1).strip("'\"")
+        return p if os.path.isabs(p) else os.path.join(project_root, p)
+    m = re.match(r"^\s*cd\s+(\S+)\s*&&", cmd)
+    if m:
+        p = os.path.expanduser(m.group(1).strip("'\""))
+        return p if os.path.isabs(p) else os.path.join(project_root, p)
+    return project_root
+
+def target_of(tool_input) -> str:
+    return tool_input.get("file_path") or tool_input.get("path") or tool_input.get("notebook_path") or ""
+
+# --- 0. RULES FOR EVERY STAGE (Bash) ---
+if tool_name == "Bash":
+    cmd = (tool_input.get("command") or "").strip()
+
+    if re.search(r"(^|[;&|\s])git\s+(-C\s+\S+\s+)?push\b[^\n]*(\s--force(?!-with-lease)|\s-f\b)[^\n]*\b(main|master)\b", cmd) or \
+       re.search(r"(^|[;&|\s])git\s+(-C\s+\S+\s+)?push\b[^\n]*\s\+(main|master)\b", cmd):
+        block("Force-pushing main/master is never allowed by the workflow.")
+
+    if main_protected and re.search(r"(^|[;&|\s])git\s+(-C\s+\S+\s+)?commit\b", cmd):
+        branch = git_branch(git_dir_for_command(cmd))
+        if branch in ("main", "master"):
+            block(
+                f"Refused `git commit` on local '{branch}' (stage '{current_stage}').\n"
+                "Local main must never get its own commits once Story 0 has started; that is what caused PR conflicts.\n"
+                "- Story work: commit on the story branch (feat|fix|chore/<TICKET>-slug) in its worktree.\n"
+                "- Workflow state/doc changes on main: run `.workflow/scripts/commit-state.sh \"<message>\" <paths...>` "
+                "(it creates a short-lived chore/workflow-* branch, opens a PR and auto-merges it)."
+            )
+
+    if autopilot:
+        if re.search(r"(^|[;&|\s/])(agent37-run\.py|modal-run\.py)\b", cmd) or re.search(r"(^|[;&|\s])modal\s+run\b", cmd):
+            block("Autopilot may not start paid remote compute (Agent 37 / Modal). Park this story with "
+                  "`.workflow/scripts/story.sh park \"needs paid compute: <what>\"` and stop.")
+        if re.search(r"(^|[;&|\s])gh\s+pr\s+merge\b[^\n]*--admin\b", cmd):
+            block("Autopilot may not bypass branch rules with `gh pr merge --admin`. Use `.workflow/scripts/story.sh merge`.")
+        if re.search(r"(^|[;&|\s])gh\s+(repo\s+delete|api\s+[^\n]*-X\s*DELETE)\b", cmd):
+            block("Autopilot may not delete repositories or GitHub resources.")
 
 # --- 1. DOCS-ONLY GATE (Stages 0 - 5) ---
 if phase_mode == "docs_only":
     if tool_name in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-        target = (
-            tool_input.get("file_path")
-            or tool_input.get("path")
-            or tool_input.get("notebook_path")
-            or ""
-        )
+        target = target_of(tool_input)
         rel = to_rel_path(target)
         if rel.startswith("../"):
-            block(
-                f"Stage '{current_stage}' is in docs_only mode. Refusing to write outside project root: {target}"
-            )
+            block(f"Stage '{current_stage}' is in docs_only mode. Refusing to write outside project root: {target}")
         if not matches_allowed(rel, allowed_patterns):
             block(
                 f"Current stage is '{current_stage}' (mode: docs_only).\n"
@@ -113,7 +163,6 @@ if phase_mode == "docs_only":
 
     if tool_name == "Bash":
         cmd = (tool_input.get("command") or "").strip()
-        # Block scaffolding, package installation, deployment, or code creation via shell
         blocked_regexes = [
             (r"(^|[;&|\s])(npm|pnpm|yarn|bun)\s+(init|install|i|add|create|run\s+build|run\s+dev)\b",
              "Package install / scaffolding commands are locked in docs_only mode."),
@@ -142,38 +191,37 @@ if phase_mode == "docs_only":
                 )
         sys.exit(0)
 
-# --- 2. CODE LOCKED TO TICKET & FEATURE BRANCH (Stages 6 - 13 & /bug) ---
-if phase_mode == "code_locked_to_ticket":
+# --- 2. CODE LOCKED TO TICKET & FEATURE BRANCH (Stages 6+, /bug, maintenance) ---
+if phase_mode in ("code_locked_to_ticket", "release"):
     if tool_name in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
-        target = (
-            tool_input.get("file_path")
-            or tool_input.get("path")
-            or tool_input.get("notebook_path")
-            or ""
-        )
+        target = target_of(tool_input)
         rel = to_rel_path(target)
-        # Always allow workflow state & docs updates so transitions and logging never deadlock
-        meta_allowed = [".workflow/state.json", "AI_USAGE.md", "docs/**", "specs/**", "DESIGN.md", "CLAUDE.md"]
-        if matches_allowed(rel, meta_allowed):
+        if matches_allowed(rel, META_PATHS):
             sys.exit(0)
 
-        if not active_ticket:
-            block(
-                f"Current stage is '{current_stage}' (mode: code_locked_to_ticket), "
-                f"but 'active_ticket' is empty in .workflow/state.json.\n"
-                f"Set active_ticket to the Linear issue ID (e.g. ENG-12) before editing '{rel}'."
-            )
+        # Edits inside a story worktree are judged by that worktree's branch.
+        abs_target = target if os.path.isabs(target) else os.path.join(project_root, target)
+        check_dir = os.path.dirname(os.path.realpath(abs_target)) or project_root
+        while check_dir and not os.path.isdir(check_dir):
+            check_dir = os.path.dirname(check_dir)
+        branch = git_branch(check_dir) or git_branch(project_root)
+        ticket = ticket_from_branch(branch) or (state.get("active_ticket") or "").strip()
 
-        branch = get_git_branch()
         if branch in ("main", "master"):
             block(
                 f"Refused to edit '{rel}' directly on '{branch}'.\n"
-                f"Active ticket: {active_ticket}.\n"
-                f"Create an isolated git worktree or feature branch first (e.g. feat/{active_ticket.lower()}-short-slug or fix/{active_ticket.lower()}-short-slug)."
+                f"Create the story's worktree first: `.workflow/scripts/story.sh start <TICKET> <short-slug>` "
+                f"(branch feat/<ticket>-<slug>; use fix/ for bugs)."
+            )
+        if not ticket and phase_mode == "code_locked_to_ticket":
+            block(
+                f"Current stage is '{current_stage}' (mode: {phase_mode}), but no Linear ticket is active.\n"
+                f"Work on a branch named feat|fix|chore/<TICKET>-<slug> (e.g. feat/eng-12-login) "
+                f"or set one with `.workflow/stage-check.sh set-ticket <ID>`."
             )
         sys.exit(0)
 
-    if tool_name == "Bash":
+    if tool_name == "Bash" and phase_mode == "code_locked_to_ticket":
         cmd = (tool_input.get("command") or "").strip()
         prod_deploy_patterns = [
             r"(^|[;&|\s])wrangler\s+deploy\b",
@@ -188,6 +236,9 @@ if phase_mode == "code_locked_to_ticket":
                     f"Production deployments are ONLY allowed in Stage 14 (release) or via GitHub Actions manual approval after explicit user confirmation."
                 )
         sys.exit(0)
+
+    if tool_name == "Bash" and phase_mode == "release" and autopilot:
+        block("Autopilot never runs Stage 14 (release). Stop and leave this for the human.")
 
 sys.exit(0)
 PYEOF

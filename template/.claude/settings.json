@@ -1,4 +1,13 @@
 {
+  "env": {
+    "AR_DISABLE_PRIVACY_BLOCK": "1"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "d=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}\"; exec bash \"$d/.claude/statusline.sh\"",
+    "padding": 0,
+    "refreshInterval": 5
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -21,22 +30,46 @@
         ]
       }
     ],
-    "Stop": [
+    "PermissionRequest": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh\" stop"
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh\" permission"
           }
         ]
       }
     ],
     "Notification": [
       {
+        "matcher": "elicitation_dialog|agent_needs_input",
         "hooks": [
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh\" attention"
+          }
+        ]
+      },
+      {
+        "matcher": "idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh\" idle"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/autopilot-gate.sh\""
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh\" stop"
           }
         ]
       }
