@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project_name": "",
   "project_mode": "new",
   "environment": "auto",
@@ -37,10 +37,15 @@
     "specs/**",
     ".specify/**",
     ".workflow/state.json",
+    ".workflow/backlog.json",
+    ".workflow/stories/**",
+    ".workflow/friction.log",
+    ".workflow/preview.json",
     "DESIGN.md",
     "AI_USAGE.md",
     "CLAUDE.md",
     "task.txt"
   ],
-  "notes": "Stage 0: Run /next to initialize project mode, Linear SDLC tickets (FIRST), and references folder."
+  "notes": "Stage 0: Run /next to initialize project mode, Linear SDLC tickets (FIRST), and references folder.",
+  "repo_url": ""
 }

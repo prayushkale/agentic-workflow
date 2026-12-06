@@ -58,13 +58,54 @@ try:
 except Exception:
     branch = "uninitialized"
 
+import re
+m = re.match(r"^(?:feat|fix|chore)/([A-Za-z]+-\d+)", branch)
+story = {}
+if m:
+    story_ticket = m.group(1).upper()
+    try:
+        with open(os.path.join(project_root, ".workflow", "stories", f"{story_ticket}.json"), encoding="utf-8") as f:
+            story = json.load(f)
+    except Exception:
+        story = {"ticket": story_ticket}
+    s_stage = story.get("stage", stage)
+    s_info = models.get(s_stage, {})
+    stage_name = f"{s_info.get('name', s_stage)}  [Story Session]"
+    rec_model, rec_effort = s_info.get("model", rec_model), s_info.get("effort", rec_effort)
+
+preview = ""
+try:
+    with open(os.path.join(project_root, ".workflow", "preview.json"), encoding="utf-8") as f:
+        pv = json.load(f)
+    preview = f"{pv.get('label', '')} {pv.get('url', '')}".strip()
+except Exception:
+    pass
+
 print("============================================================")
 print(f" WORKFLOW STAGE : {stage_name}")
-if state.get("return_stage"):
+if story:
+    print(f" STORY          : {story.get('ticket')} {story.get('title', '')} | status: {story.get('status', '?')}")
+elif state.get("return_stage"):
     print(f" REVISIT ACTIVE : Will return to '{state['return_stage']}' via /resume")
 print(f" SAFETY LOCK    : {phase_mode} | Project: {proj_mode} | Branch: {branch}")
-print(f" LINEAR TICKET  : {ticket} | Env: {env_hint}")
+if not story:
+    print(f" LINEAR TICKET  : {ticket} | Env: {env_hint}")
+if preview:
+    print(f" PREVIEW        : {preview}")
 print(f" MODEL TARGET   : {rec_model.upper()} (effort: {rec_effort}) | Context cap: <35%")
-print(" NEXT COMMAND   : /next | /advance | /offload | /revisit <stage> | /resume | /bug")
+if story:
+    print(" NEXT COMMAND   : /next | /advance | /status")
+elif stage == "07-implement-story" and branch in ("main", "master"):
+    print(" NEXT COMMAND   : /next (story board) | /parallel | /autopilot on | /feature | /bug | /status")
+else:
+    print(" NEXT COMMAND   : /next | /advance | /revisit <stage> | /resume | /feature | /bug | /status")
+try:
+    upd = subprocess.check_output(
+        ["python3", os.path.join(project_root, ".workflow", "scripts", "wf.py"), "version", "--quiet"],
+        cwd=project_root, stderr=subprocess.DEVNULL, text=True, timeout=5).strip()
+    if upd:
+        print(f" KIT UPDATE     : {upd}")
+except Exception:
+    pass
 print("============================================================")
 PYEOF
