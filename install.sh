@@ -156,4 +156,7 @@ Human Action Card: make notifications audible (2 minutes, once per Mac)
   Why:  without it you miss "Claude needs your input" and work silently stops.
   Steps: open .workflow/guides/macos-notifications.md (System Settings → Notifications → Script Editor → Allow).
   Check: afplay /System/Library/Sounds/Sosumi.aiff   (you should hear it)
+
+Optional: a natural spoken voice instead of the robotic macOS one (once per Mac, ~370 MB, offline):
+  .workflow/scripts/tts-setup.sh          then  .workflow/scripts/tts-setup.sh --voices  to pick a voice
 EOF

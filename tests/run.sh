@@ -155,6 +155,37 @@ expect "check-env never prints a value" bash -c '! grep -q SECRETVALUE <<<"$1" &
 expect "notify.sh runs under bash 3.2 (no unbound array)" bash -c "echo '{\"message\":\"hi\"}' | CLAUDE_PROJECT_DIR='$P' WORKFLOW_AUDIO=0 /bin/bash '$P/.claude/hooks/notify.sh' attention"
 expect "session banner runs" bash -c "echo '{}' | CLAUDE_PROJECT_DIR='$P' /bin/bash '$P/.claude/hooks/session-banner.sh'"
 
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  # Fake audio tools + a fake Kitten venv python, so we can see which speech path the hook took.
+  AUD="$TMP/audio.log"
+  for t in afplay say osascript; do printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$t" "$AUD" > "$TMP/bin/$t"; chmod +x "$TMP/bin/$t"; done
+  mkdir -p "$TMP/tts/venv/bin"
+  cat > "$TMP/tts/venv/bin/python" <<EOF
+#!/bin/sh
+echo "kitten \$*" >> "$AUD"
+[ -n "\$FAKE_TTS_FAIL" ] && exit 1
+while [ \$# -gt 0 ]; do [ "\$1" = "--out" ] && printf RIFF > "\$2"; shift; done
+EOF
+  chmod +x "$TMP/tts/venv/bin/python"
+  speak() {  # speak <env...> : run notify.sh attention, wait for the detached audio job, print the log
+    : > "$AUD"
+    echo '{"message":"Needs input."}' | env -u SSH_CONNECTION CLAUDE_PROJECT_DIR="$P" WORKFLOW_TTS_HOME="$TMP/tts" "$@" /bin/bash "$P/.claude/hooks/notify.sh" attention
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      grep -qE '^(say |afplay .*line\.wav)' "$AUD" 2>/dev/null && break; sleep 0.25
+    done
+    cat "$AUD"
+  }
+  A="$(speak)"
+  expect "notify: Kitten installed -> plays rendered wav, no say" bash -c 'grep -q "^kitten .*--voice Jasper" <<<"$1" && grep -q "^afplay .*line\.wav" <<<"$1" && ! grep -q "^say " <<<"$1"' _ "$A"
+  A="$(speak FAKE_TTS_FAIL=1)"
+  expect "notify: Kitten fails -> falls back to say" bash -c 'grep -q "^kitten " <<<"$1" && grep -q "^say " <<<"$1"' _ "$A"
+  A="$(speak WORKFLOW_TTS=say WORKFLOW_AUDIO_VOICE=Daniel)"
+  expect "notify: WORKFLOW_TTS=say skips Kitten" bash -c '! grep -q "^kitten " <<<"$1" && grep -q "^say -v Daniel" <<<"$1"' _ "$A"
+  A="$(speak WORKFLOW_SPEECH=0)"
+  expect "notify: WORKFLOW_SPEECH=0 -> chime only" bash -c '! grep -qE "^(kitten|say) " <<<"$1" && grep -q "^afplay .*Sosumi" <<<"$1"' _ "$A"
+  expect "tts-setup.sh is valid bash 3.2" /bin/bash -n "$P/.workflow/scripts/tts-setup.sh"
+fi
+
 echo "8. Upgrade a v1 install (from git history)"
 V1="$TMP/v1kit"; mkdir -p "$V1"; git -C "$KIT" archive 9cc23c1 install.sh template | tar -x -C "$V1" 2>/dev/null || git -C "$KIT" archive bd439a9 install.sh template | tar -x -C "$V1"
 O="$TMP/oldproj"; mkdir -p "$O"; printf '# My project rules\n- use pnpm\n' > "$O/CLAUDE.md"; echo '{}' > "$O/package.json"
