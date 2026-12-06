@@ -89,7 +89,7 @@ has_cmd() { command -v "$1" >/dev/null 2>&1; }
 # ------------------------------------------------------------
 echo ""
 echo "[1/3] Checking Core CLIs..."
-for bin in git gh node npx python3 claude treg specify playwright; do
+for bin in git gh node npx python3 claude treg specify playwright herdr gitleaks; do
   if has_cmd "$bin"; then
     printf "  [OK]      %s\n" "$bin"
   else
@@ -117,6 +117,14 @@ for bin in git gh node npx python3 claude treg specify playwright; do
         playwright)
           echo "            -> Installing Playwright CLI..."
           npm install -g playwright || true
+          ;;
+        herdr)
+          echo "            -> Installing herdr (side-by-side panes for Story Sessions and autopilot lanes)..."
+          if has_cmd brew; then brew install herdr || true; else curl -fsSL https://herdr.dev/install.sh | sh || true; fi
+          ;;
+        gitleaks)
+          echo "            -> Installing gitleaks (secret scanning that never prints the secret)..."
+          if has_cmd brew; then brew install gitleaks || true; else echo "            ! Install from https://github.com/gitleaks/gitleaks/releases"; fi
           ;;
         gh)
           echo "            ! Install GitHub CLI (https://cli.github.com) via apt/brew, then run: gh auth login"

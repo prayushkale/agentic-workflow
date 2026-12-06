@@ -1,6 +1,6 @@
 # Smart Staggered Agentic Workflow Kit
 
-A reusable, mechanically enforced Claude Code workflow for building **new (greenfield)** or extending **existing (brownfield)** applications—locally on **macOS** or on a **fresh remote Linux VM**—without skipping UI/UX design, jumping prematurely into code, auto-deploying without confirmation, or exceeding **30–40% context**.
+A reusable, mechanically enforced Claude Code workflow (kit v2.0) for building **new (greenfield)** or extending **existing (brownfield)** applications—locally on **macOS** or on a **fresh remote Linux VM**—without skipping UI/UX design, jumping prematurely into code, auto-deploying without confirmation, or exceeding **30–40% context**.
 
 ---
 
@@ -20,6 +20,14 @@ A reusable, mechanically enforced Claude Code workflow for building **new (green
 7. **Manual-Approval GitHub Actions CI/CD:** Auto-runs lint/typecheck/tests on every push/PR, while Cloudflare & Vercel production deploys require **manual `workflow_dispatch` + GitHub Environment approval** (never auto-deploys on push).
 8. **Fresh-VM Auto-Bootstrap (`bootstrap-vm.sh`):** Push this repo to GitHub; on any fresh VM with only Claude Code installed, run one command to audit and install every missing CLI, MCP server, and Agent Skill.
 9. **Automatic Remote Compute Offload (`Agent 37` CPU/VM + `Modal` GPU/Batch):** Automatically detects heavy compute requests or repo signals (Blender Cycles / 3D rendering, CUDA/ML/video/parallel batch -> **Modal**; Docker/Compose, full Linux VM, Android 14 emulator, XFCE desktop, heavy builds -> **Agent 37**), handles file transfer + live signed URLs + guaranteed ephemeral cleanup via `/offload` and `.workflow/scripts/`.
+
+10. **Parallel Story Sessions (`/parallel`):** Stage 5 records each story's dependencies and the files it touches, groups them into **Waves**, and `/parallel` opens one Story Session per ready story: its own git worktree, branch, preview port and **herdr pane beside yours**. Stories merge one at a time through a merge lock (rebase → re-test → merge after CI).
+11. **Overnight Autopilot (`/autopilot`):** lanes keep claiming the next ready story and build it end-to-end in fresh headless sessions, merge it after CI, and move on: no questions, decisions logged, stories needing a human are parked, morning report in `docs/autopilot/`.
+12. **Always-visible status line:** `07 · ENG-12 · ▶ localhost:5174 · opus · ctx 23% · 5h 41% · wk 12% · $1.82` (stage, ticket, clickable preview, model, context, usage limits, cost). Usage per stage is logged in `AI_USAGE.md`.
+13. **Review Checkpoints & screenshots:** after 4a, 4b and every UI story you get what was built, how to open it, what was auto-verified and a human-taste checklist, with desktop + mobile screenshots.
+14. **Beginner-proof Human Action Cards** (`.workflow/guides/`): every manual step (Cloudflare/Vercel tokens, GitHub settings, Modal, Agent 37, Linear, notifications, herdr) with what, why, exact clicks, a check, and what to send back.
+15. **Living logs:** `docs/ASSUMPTIONS.md` (assumptions, limitations, autopilot decisions) and `.workflow/friction.log` → `/workflow-retro` proposes improvements to this kit.
+16. **Safe git by construction:** private GitHub repo from Stage 0; nothing is ever committed on local `main` after Story 0 (the cause of PR conflicts in v1).
 
 ---
 
@@ -50,35 +58,43 @@ cp ~/agentic-workflow/.env.vm.example ~/.env.vm   # optional: add FAL_KEY, WORKF
 
 ---
 
-## 2. Install Into Any New or Existing Project
+## 2. Install Into a Project, and Upgrade Projects Later
 
 ```bash
-# Brand-new project
-~/agentic-workflow/install.sh /path/to/my-new-app --new
-
-# Existing codebase (preserves your existing CLAUDE.md & .claude/settings.json)
-~/agentic-workflow/install.sh /path/to/existing-repo --existing
+~/agentic-workflow/install.sh /path/to/my-new-app --new        # brand-new project
+~/agentic-workflow/install.sh /path/to/existing-repo --existing # existing codebase (keeps your CLAUDE.md & settings)
+~/agentic-workflow/install.sh /path/to/any-installed-project --upgrade   # bring it to this kit version
 ```
 
-Then start Claude Code in your project:
+**Upgrading after you improve this kit:** pull/commit the kit, then run `install.sh <project> --upgrade` (or just `install.sh <project>`, which detects an existing install). It replaces kit-owned files (commands, hooks, stages, scripts, guides), removes kit files a newer version dropped, adds new fields to `.workflow/state.json` without touching your progress, swaps only the `WORKFLOW-KIT` block of `CLAUDE.md` (your §8 commands and own rules stay), merges hooks into `.claude/settings.json` without duplicates, and stamps `.workflow/VERSION`. Backups are saved as `*.pre-upgrade.bak`. The session banner tells you when a project is behind the kit. Commit the result (from Stage 6 on: `.workflow/scripts/commit-state.sh "chore(workflow): kit <version>"`).
+
+Then start Claude Code in the project, ideally inside **herdr** so Story Sessions and autopilot lanes open as panes beside you:
 ```bash
 cd /path/to/my-new-app
+herdr            # then, in the pane:
 claude
 ```
 
+Self-test of the kit itself: `tests/run.sh`.
+
 ---
 
-## 3. The 7 Commands You Need
+## 3. Commands
 
 | Command | What It Does |
 | --- | --- |
-| **`/next`** | Loads **only** the current stage from `.workflow/state.json` (< 35% context), works interactively, and stops for your feedback. |
-| **`/advance`** | Verifies required files, commits the stage, updates Linear to Done, unlocks the next stage, and reminds you to `/clear`. |
-| **`/offload [agent37\|modal\|auto] <task>`** | Offloads heavy CPU/VM/Docker/Android jobs to **Agent 37** or GPU/Blender/ML/batch jobs to **Modal** with file round-trip & automatic cleanup. |
-| **`/revisit <stage> "<reason>"`** | Rewinds safely to an earlier stage (e.g., `/revisit 04a-ui-ux-opendesign "Add filter drawer"`), re-locks code edits, and saves your return point. |
-| **`/resume`** | Commits your `/revisit` refinements, updates Linear (and stories if needed), and returns cleanly to where you left off. |
-| **`/status`** | Displays progress checklist, safety lock, compute offload profile, Linear tickets, revisit stack, and recommended model. |
-| **`/bug <issue>`** | Post-build bug loop: Linear Bug -> `fix/` branch -> root cause -> failing RED test -> minimal GREEN fix -> Chrome check -> PR. |
+| **`/next`** | Runs **only** the current stage (or, inside a Story Session, that story's stage). In the main session during the Story Loop it shows the story board. |
+| **`/advance`** | Verifies the stage, checks Review Checkpoint + assumptions gates, commits on the right branch, updates Linear, logs usage/friction, unlocks the next stage. |
+| **`/status`** | Progress, story board (waves, running, parked, ports), autopilot state, open assumptions, kit version, exact next command. |
+| **`/feature "<idea>"`** | Feature Request mid-build: spec → impact check (UI → `/revisit 04a`) → new Linear stories with dependencies → re-planned waves. |
+| **`/parallel [N]`** | Opens a Story Session (worktree + branch + preview port + herdr pane) for every story that can be built now. |
+| **`/autopilot on\|off\|status\|report`** | Overnight mode: lanes build, verify, self-review, merge and move on; parks what needs a human; morning report. You start lanes with `! .workflow/scripts/autopilot-start.sh --until 07:00`. |
+| **`/revisit <stage> "<reason>"`** / **`/resume`** | Rewind to refine an earlier stage (e.g. UI), then return. |
+| **`/bug <issue>`** | Linear Bug → `fix/` worktree → root cause → failing test → minimal fix → PR → merge. |
+| **`/offload [agent37\|modal\|auto] <task>`** | Heavy CPU/VM/Docker/Android → Agent 37; GPU/Blender/ML/batch → Modal; with cleanup. |
+| **`/workflow-retro`** | Self-review of the workflow kit: what broke, stalled or prompted, and concrete kit fixes to bring back here. |
+
+Helper scripts (also usable by hand): `.workflow/scripts/story.sh` (`start | stage | park | merge | cleanup | list`), `ready.sh`, `parallel.sh`, `commit-state.sh`, `check-env.sh` (prints only set / not set).
 
 ---
 
@@ -94,20 +110,23 @@ claude
 | **3** | `03-architecture.md` | `opus` / high | `docs_only` | `plan.md`, `docs/adr/001-*.md` |
 | **4a** | `04a-ui-ux-opendesign.md` | `opus` / high | `docs_only` | **Live OpenDesign URL** + `DESIGN.md` (iterative review; NO Stitch!) |
 | **4b** | `04b-ui-ux-stitch-and-assets.md` | `opus` / high | `docs_only` | **Live Stitch URL** (Gemini 4 Neon High) + `fal.ai`/`forma` assets |
-| **5** | `05-stories-and-linear.md` | `sonnet` / medium | `docs_only` | `tasks.md` + Linear Backlog stories |
-| **6** | `06-story-0-foundation.md` | `sonnet` / medium | `code_locked_to_ticket` | Story 0 PR: scaffold, **manual-approval CI/CD**, `CLAUDE.md` cmds |
-| **7** | `07-implement-story.md` | `sonnet` / medium | `code_locked_to_ticket` | Worktree -> RED TDD tests -> GREEN minimal code |
-| **8** | `08-verify-and-browser.md` | `sonnet` / medium | `code_locked_to_ticket` | Full test/build output + `claude --chrome` audit |
+| **5** | `05-stories-and-linear.md` | `sonnet` / medium | `docs_only` | `tasks.md`, `.workflow/backlog.json` (deps, touches, **waves**) + Linear stories with blocked-by |
+| **6** | `06-story-0-foundation.md` | `sonnet` / medium | `code_locked_to_ticket` | Story 0 (own worktree): scaffold, **manual-approval CI/CD**, `main` ruleset + auto-merge |
+| **7** | `07-implement-story.md` | `sonnet` / medium | `code_locked_to_ticket` | **Parallel Story Sessions** (worktree + preview port): RED -> GREEN |
+| **8** | `08-verify-and-browser.md` | `sonnet` / medium | `code_locked_to_ticket` | Tests + browser audit + screenshots + **Review Checkpoint** |
 | **9** | `09-review-and-security.md` | `opus` / high | `code_locked_to_ticket` | `/speckit-converge`, `pr-review-toolkit`, `trailofbits` |
-| **10–13** | `10-commit-pr-merge.md` | `haiku` / low | `code_locked_to_ticket` | Atomic commits -> PR -> review -> squash merge -> Linear Done |
+| **10–13** | `10-commit-pr-merge.md` | `haiku` / low | `code_locked_to_ticket` | Commits -> PR -> review -> **merge lock** -> squash merge -> Linear Done |
 | **14** | `14-release.md` | `sonnet` / high | `release` | Playwright E2E, security audit, **manual-confirm deploy** |
 
 ---
 
-## 5. Notifications & Audio Summaries (Mac + Remote VM)
+## 5. Notifications, Sounds & Audio Summaries (Mac + Remote VM)
 
-- **Local Mac:** Automatically displays a macOS banner + speaks a short audio summary via `say` (set `WORKFLOW_AUDIO=0` to mute).
-- **Remote Linux VM (over SSH):** Set `WORKFLOW_NTFY_TOPIC` (free push alerts via [ntfy.sh](https://ntfy.sh)) and/or `WORKFLOW_WEBHOOK_URL` (Discord/Slack) in `~/.env.vm` or `~/.bashrc`.
+- **Local Mac:** a loud chime (`Sosumi`, played twice) the moment Claude needs permission or input, a soft chime (`Glass`) when it finishes, then a short spoken summary. Story Sessions say their ticket ("ENG-12 needs your permission…"). Banners need Script Editor notification permission: `.workflow/guides/macos-notifications.md`.
+- **Tune:** `WORKFLOW_AUDIO=0` (silence), `WORKFLOW_SPEECH=0` (chimes only), `WORKFLOW_SOUND_ATTENTION`, `WORKFLOW_SOUND_DONE` (any name in `/System/Library/Sounds`), `WORKFLOW_SOUND_VOLUME` (default 2), `WORKFLOW_AUDIO_VOICE`, `WORKFLOW_AUDIO_RATE`.
+- **Autopilot:** silent; phone push via `WORKFLOW_NTFY_TOPIC` only when a story is parked or the night is over.
+- **Remote Linux VM (over SSH):** `WORKFLOW_NTFY_TOPIC` ([ntfy.sh](https://ntfy.sh)) and/or `WORKFLOW_WEBHOOK_URL` (Discord/Slack) in `~/.env.vm`.
+- v1 note: the spoken summary never played on macOS because of a bash 3.2 bug (empty array under `set -u`); fixed in 2.0.
 
 ---
 

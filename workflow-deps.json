@@ -2,18 +2,76 @@
   "schema_version": 1,
   "description": "Manifest of CLIs, MCP servers, and Agent Skills required by the Smart Staggered Agentic Workflow",
   "clis": [
-    { "name": "git", "required": true, "purpose": "Version control & worktrees" },
-    { "name": "gh", "required": true, "purpose": "GitHub PRs, CI status, and manual deploy workflows" },
-    { "name": "node", "required": true, "purpose": "Node.js runtime & npx skills CLI" },
-    { "name": "python3", "required": true, "purpose": "Stage-gate hook & state verifier" },
-    { "name": "claude", "required": true, "purpose": "Claude Code CLI" },
-    { "name": "treg", "required": true, "purpose": "VM-safe external web/domain research proxy (treg.to)" },
-    { "name": "specify", "required": true, "purpose": "GitHub Spec-Kit CLI (constitution, specify, plan, tasks)" },
-    { "name": "playwright", "required": false, "purpose": "Headless E2E & VM browser verification" },
-    { "name": "od", "required": false, "purpose": "OpenDesign CLI for Stage 4a" },
-    { "name": "forma", "required": false, "purpose": "Fast Rust 3D B-rep engine (wrong-nebula/forma, optional for 3D projects)" },
-    { "name": "uv", "required": false, "purpose": "Fast Python runner (zero-install 'uv run --with modal' for GPU offload)" },
-    { "name": "modal", "required": false, "purpose": "Modal CLI & Python SDK for serverless NVIDIA GPUs and parallel batch jobs" }
+    {
+      "name": "git",
+      "required": true,
+      "purpose": "Version control & worktrees"
+    },
+    {
+      "name": "gh",
+      "required": true,
+      "purpose": "GitHub PRs, CI status, and manual deploy workflows"
+    },
+    {
+      "name": "node",
+      "required": true,
+      "purpose": "Node.js runtime & npx skills CLI"
+    },
+    {
+      "name": "python3",
+      "required": true,
+      "purpose": "Stage-gate hook & state verifier"
+    },
+    {
+      "name": "claude",
+      "required": true,
+      "purpose": "Claude Code CLI"
+    },
+    {
+      "name": "treg",
+      "required": true,
+      "purpose": "VM-safe external web/domain research proxy (treg.to)"
+    },
+    {
+      "name": "specify",
+      "required": true,
+      "purpose": "GitHub Spec-Kit CLI (constitution, specify, plan, tasks)"
+    },
+    {
+      "name": "playwright",
+      "required": false,
+      "purpose": "Headless E2E & VM browser verification"
+    },
+    {
+      "name": "od",
+      "required": false,
+      "purpose": "OpenDesign CLI for Stage 4a"
+    },
+    {
+      "name": "forma",
+      "required": false,
+      "purpose": "Fast Rust 3D B-rep engine (wrong-nebula/forma, optional for 3D projects)"
+    },
+    {
+      "name": "uv",
+      "required": false,
+      "purpose": "Fast Python runner (zero-install 'uv run --with modal' for GPU offload)"
+    },
+    {
+      "name": "modal",
+      "required": false,
+      "purpose": "Modal CLI & Python SDK for serverless NVIDIA GPUs and parallel batch jobs"
+    },
+    {
+      "name": "herdr",
+      "required": false,
+      "purpose": "Terminal workspace: one pane per Story Session / autopilot lane"
+    },
+    {
+      "name": "gitleaks",
+      "required": false,
+      "purpose": "Secret scanning with --redact (never prints the secret)"
+    }
   ],
   "mcp_servers": [
     {
@@ -59,18 +117,53 @@
     }
   ],
   "skills": [
-    { "repo": "mattpocock/skills", "required": true, "purpose": "/grill-me, /grill-with-docs, to-tickets, /retro" },
-    { "repo": "obra/superpowers", "required": true, "purpose": "git worktrees, TDD, systematic-debugging, verification-before-completion" },
-    { "repo": "vercel-labs/agent-skills", "required": true, "purpose": "React/Next.js performance, accessibility, and web design guidelines" },
-    { "repo": "cloudflare/skills", "required": true, "purpose": "Cloudflare Workers/Pages/D1/R2/Wrangler best practices" },
-    { "repo": "uditgoenka/autoresearch", "required": false, "purpose": "Adversarial architecture reasoning, deep debug, and security audits" },
-    { "repo": "trailofbits/skills", "required": false, "purpose": "Differential review and insecure-defaults security audits" }
+    {
+      "repo": "mattpocock/skills",
+      "required": true,
+      "purpose": "/grill-me, /grill-with-docs, to-tickets, /retro"
+    },
+    {
+      "repo": "obra/superpowers",
+      "required": true,
+      "purpose": "git worktrees, TDD, systematic-debugging, verification-before-completion"
+    },
+    {
+      "repo": "vercel-labs/agent-skills",
+      "required": true,
+      "purpose": "React/Next.js performance, accessibility, and web design guidelines"
+    },
+    {
+      "repo": "cloudflare/skills",
+      "required": true,
+      "purpose": "Cloudflare Workers/Pages/D1/R2/Wrangler best practices"
+    },
+    {
+      "repo": "uditgoenka/autoresearch",
+      "required": false,
+      "purpose": "Adversarial architecture reasoning, deep debug, and security audits"
+    },
+    {
+      "repo": "trailofbits/skills",
+      "required": false,
+      "purpose": "Differential review and insecure-defaults security audits"
+    }
   ],
   "optional_3d_skills": [
-    { "repo": "threejs-skills", "purpose": "Three.js / React Three Fiber / WebGPU scene & shader guidance" }
+    {
+      "repo": "threejs-skills",
+      "purpose": "Three.js / React Three Fiber / WebGPU scene & shader guidance"
+    }
   ],
   "optional_compute_skills": [
-    { "source": "https://www.agent37.com/docs", "installer": "npx skills add https://www.agent37.com/docs -g -y", "purpose": "Agent 37 persistent sandboxes, full Linux VMs, Docker, and Android 14 offload" },
-    { "source": "modal-labs/modal-client", "installer": "modal skills install --claude --global -y", "purpose": "Modal NVIDIA GPU functions, sandboxes, volumes, and parallel batch offload" }
+    {
+      "source": "https://www.agent37.com/docs",
+      "installer": "npx skills add https://www.agent37.com/docs -g -y",
+      "purpose": "Agent 37 persistent sandboxes, full Linux VMs, Docker, and Android 14 offload"
+    },
+    {
+      "source": "modal-labs/modal-client",
+      "installer": "modal skills install --claude --global -y",
+      "purpose": "Modal NVIDIA GPU functions, sandboxes, volumes, and parallel batch offload"
+    }
   ]
 }
