@@ -1,0 +1,25 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kit-self-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tests/run.sh upgrades a v1 install taken from git history
+      - name: Lint shell scripts (syntax)
+        run: for f in get.sh install.sh bootstrap-vm.sh tests/run.sh; do bash -n "$f"; done
+      - name: Kit self-test
+        run: tests/run.sh

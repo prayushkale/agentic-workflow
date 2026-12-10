@@ -12,7 +12,7 @@
    - Run `claude mcp list` (or check required tools) to confirm `linear-server`, `context7`, `fal-ai`, `opendesign`, `google-stitch`, and `treg` are available.
    - Run `.workflow/scripts/check-env.sh` to see which credentials are configured. It prints only "set / not set" and the matching guide. **Never** `echo`, `env | grep`, `cat` or otherwise print a key or `.env` file: it leaks the value into the transcript and safety hooks will (rightly) stop the command.
    - For anything missing that this project will need, show the Human Action Card from `.workflow/guides/` (don't just name the service or give a link).
-   - If any are missing, inform the user in plain English and tell them they can run `~/agentic-workflow/bootstrap-vm.sh --install` (with `--with-compute` for Agent 37 + Modal helpers) to auto-install everything.
+   - If any are missing, inform the user in plain English and tell them they can run the kit's `bootstrap-vm.sh --install` (its folder is in `.workflow/kit-source.json`; default `~/.agentic-workflow`) (with `--with-compute` for Agent 37 + Modal helpers) to auto-install everything.
 2. **Detect Project Mode & Ask Setup Questions (Beginner-Friendly):**
    - Inspect the repo root (`ls -la`, `git status`).
    - Ask the user 4 concise questions (briefly explaining any technical terms):

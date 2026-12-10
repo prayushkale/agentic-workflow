@@ -12,6 +12,8 @@ bad()  { FAIL=$((FAIL+1)); printf '  \033[31mFAIL\033[0m %s\n' "$1"; [[ -n "${2:
 expect() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$name"; else bad "$name"; fi; }
 expect_not() { local name="$1"; shift; if "$@" >/dev/null 2>&1; then bad "$name"; else ok "$name"; fi; }
 
+# Isolate from the developer's own settings (e.g. WORKFLOW_AUDIO=0 in their shell would skew the notify tests).
+for v in $(env | sed -n 's/^\(WORKFLOW_[A-Z0-9_]*\)=.*/\1/p'); do unset "$v"; done
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export GIT_CONFIG_GLOBAL="$TMP/gitconfig"; printf '[init]\n\tdefaultBranch = main\n' > "$GIT_CONFIG_GLOBAL"
 
@@ -201,6 +203,20 @@ expect "new commands present" test -f "$O/.claude/commands/autopilot-story.md"
 expect "usage table added to AI_USAGE.md" grep -q "Usage per Stage / Story" "$O/AI_USAGE.md"
 cp "$O/CLAUDE.md" "$TMP/c1"; "$KIT/install.sh" "$O" --upgrade >/dev/null
 expect "second upgrade leaves CLAUDE.md unchanged" diff -q "$TMP/c1" "$O/CLAUDE.md"
+
+echo "9. One-line installer (get.sh)"
+SRC="$TMP/kitsrc"; mkdir -p "$SRC"
+cp -R "$KIT/install.sh" "$KIT/bootstrap-vm.sh" "$KIT/VERSION" "$KIT/lib" "$KIT/template" "$SRC/"
+(cd "$SRC" && git init -q && git add -A && git commit -qm kit)
+KH="$TMP/kithome"; GP="$TMP/getproj"
+AGENTIC_WORKFLOW_HOME="$KH" AGENTIC_WORKFLOW_REPO="$SRC" /bin/bash "$KIT/get.sh" "$GP" --new >/dev/null 2>&1
+expect "get.sh clones the kit" test -f "$KH/install.sh"
+expect "get.sh installs into the project" test -f "$GP/.workflow/state.json" -a -f "$GP/.claude/settings.json"
+echo "9.9.9" > "$SRC/VERSION"; (cd "$SRC" && git commit -qam bump)
+AGENTIC_WORKFLOW_HOME="$KH" AGENTIC_WORKFLOW_REPO="$SRC" /bin/bash "$KIT/get.sh" >/dev/null 2>&1
+expect "re-running get.sh updates the kit" grep -qx "9.9.9" "$KH/VERSION"
+mkdir -p "$TMP/notgit"
+expect_not "get.sh refuses a non-git AGENTIC_WORKFLOW_HOME" env AGENTIC_WORKFLOW_HOME="$TMP/notgit" AGENTIC_WORKFLOW_REPO="$SRC" /bin/bash "$KIT/get.sh"
 
 echo
 echo "Result: $PASS passed, $FAIL failed"
